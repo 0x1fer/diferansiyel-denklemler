@@ -677,7 +677,7 @@
   };
 })();
 
-/* Konu 1 arayüzleri: siniflandir, egriAilesi, denemeMakinesi, kosulKarsilastir, varlikTeklik */
+/* Konu 1 arayüzleri: siniflandir, egriAilesi, denemeMakinesi, kosulKarsilastir */
 (function () {
   'use strict';
   const V = window.BZV;
@@ -1097,97 +1097,6 @@
     ayar('bdp', 0, 1);
   };
 
-  // ---------------------------------------------------------------- 5) varlık ve teklik
-  const VT = {
-    kok: { ad: 'y′ = √(y − x) + 1/x', d: "y'=\\sqrt{y-x}+\\frac1x", fy: '\\frac{\\partial f}{\\partial y}=\\frac{1}{2\\sqrt{y-x}}', f: (x, y) => Math.sqrt(y - x) + 1 / x },
-    iki: { ad: 'y′ = 2√y', d: "y'=2\\sqrt{y}", fy: '\\frac{\\partial f}{\\partial y}=\\frac{1}{\\sqrt{y}}' },
-  };
-  V.reg.varlikTeklik = function (host) {
-    const c = G.kart(host, 'Başlangıç noktasını seç: çözüm var mı, tek mi?');
-    let k = 'kok';
-    let x0 = 1;
-    let y0 = 2;
-    G.secim(c, 'Denklem', Object.entries(VT).map(([q, v]) => [q, v.ad]), 'kok', (v) => ((k = v), ciz()));
-    const g = el('div', 'gr-iki');
-    const sol = el('div');
-    g.append(sol);
-    c.append(g);
-    const yuk = (W) => Math.round(Math.min(400, Math.max(290, W * 0.86)));
-    const kut = (W) => G.duzlem({ W, H: yuk(W), x: [-3.6, 3.6], y: [-3.6, 3.6] });
-    // Sayısal çözüm (Runge-Kutta 4), bölgeden çıkınca durur
-    function yol(yon) {
-      const F = VT.kok.f;
-      const L = [[x0, y0]];
-      let [x, y] = [x0, y0];
-      for (let i = 0; i < 4000; i++) {
-        const h = yon * Math.min(0.01, Math.abs(x) / 20);
-        const a = F(x, y);
-        const b = F(x + h / 2, y + (h * a) / 2);
-        const d = F(x + h / 2, y + (h * b) / 2);
-        const e = F(x + h, y + h * d);
-        x += h;
-        y += (h * (a + 2 * b + 2 * d + e)) / 6;
-        if (!isFinite(y) || y <= x || Math.abs(x) < 0.01 || Math.abs(x) > 3.6 || Math.abs(y) > 6) break;
-        L.push([x, y]);
-      }
-      return L;
-    }
-    const hal = () => {
-      if (k === 'kok') return x0 === 0 ? 'sifir' : y0 < x0 ? 'yok' : y0 === x0 ? 'sinir' : 'iyi';
-      return y0 < 0 ? 'yok' : y0 === 0 ? 'sinir' : 'iyi';
-    };
-    const sahne = G.sahne(sol, (W) => {
-      const D = kut(W);
-      const u = 3.6;
-      const s = hal();
-      if (k === 'kok') {
-        D.alan([[-u, -u], [u, u], [-u, u]], 'ok').alan([[-u, -u], [u, u], [u, -u]], 'kotu').cizgi([[-u, -u], [u, u]], 'ayk').cizgi([[0, -u], [0, u]], 'ayk');
-        if (s === 'iyi') D.cizgi(yol(-1).reverse().concat(yol(1).slice(1)), 'ana');
-        D.yazi(-2.4, -2.4, 'y = x', 'ayk', 10, 16).yazi(0, -3.1, 'x = 0', 'ayk', 8, 0);
-      } else {
-        D.alan([[-u, 0], [u, 0], [u, u], [-u, u]], 'ok').alan([[-u, 0], [u, 0], [u, -u], [-u, -u]], 'kotu').cizgi([[-u, 0], [u, 0]], 'ayk');
-        const x1 = x0 - Math.sqrt(Math.max(0, y0));
-        if (s === 'iyi') D.egri((x) => (x - x1) ** 2, 'ana', [Math.max(-u, x1), u]);
-        if (s === 'sinir') D.egri((x) => (x - x0) ** 2, 'ana', [x0, u]).cizgi([[-u, 0], [u, 0]], 'iki');
-      }
-      D.nokta(x0, y0, s === 'iyi' ? 'ok' : s === 'sinir' ? '' : 'kotu').yazi(x0, y0, `(${say(x0)}; ${say(y0)})`, '', x0 > 1.6 ? -10 : 10, y0 > 3 ? 20 : -10, x0 > 1.6 ? 'end' : 'start');
-      return D.svg('Varlık ve teklik bölgesi, seçilen başlangıç noktası');
-    }, (px, py, W) => {
-      const D = kut(W);
-      const yv = (v) => Math.min(3, Math.max(-3, Math.round(v * 2) / 2));
-      x0 = yv(D.tx(px));
-      y0 = yv(D.ty(py));
-      kx.set(x0);
-      ky.set(y0);
-      ciz();
-    });
-    const ac = G.canli();
-    g.append(ac);
-    const r = el('div', 'gr-kaylar');
-    sol.append(r);
-    const kx = G.kaydir(r, 'x₀ =', { min: -3, max: 3, step: 0.5, val: x0 }, (v) => ((x0 = v), ciz()));
-    const ky = G.kaydir(r, 'y₀ =', { min: -3, max: 3, step: 0.5, val: y0 }, (v) => ((y0 = v), ciz()));
-    function ciz() {
-      sahne();
-      const s = hal();
-      const ic = k === 'kok' ? y0 - x0 : y0;
-      const icT = k === 'kok' ? `y_0-x_0=${tsay(ic)}` : `y_0=${tsay(y0)}`;
-      let h = `<p>${mat(VT[k].d)}, \u2002 ${mat(VT[k].fy)}</p>`;
-      if (s === 'sifir') h += `<p class="gr-hukum kotu">Problem kurulamaz</p><p>${mat('x_0=0')} seçildi. ${mat('\\frac1x')} burada tanımsız, denklem eğim söyleyemiyor.</p>`;
-      else if (s === 'yok') h += `<p class="gr-hukum kotu">Problem kurulamaz</p><p>${mat(icT)} eksi. Kökün içi eksi olduğu için ${mat('f')} tanımsız.</p>`;
-      else if (s === 'sinir') {
-        h += `<p class="gr-hukum ara">Teklik garanti edilmez</p><p>${mat(icT)}. ${mat('f')} hesaplanabiliyor, ama ${mat('\\frac{\\partial f}{\\partial y}')} için payda sıfır oluyor. Teorem uygulanamaz.</p>`;
-        if (k === 'iki') h += `<p>Gerçekten de iki çözüm var: ${mat('y=0')} ve sağa doğru ${mat('y=' + (x0 === 0 ? 'x^2' : `(x${terim(-x0)})^2`))}.</p>`;
-      } else {
-        h += `<p class="gr-hukum ok">Çözüm var ve tek</p><p>${mat(icT + '>0')}${k === 'kok' ? ` ve ${mat(`x_0=${tsay(x0)}\\neq0`)}` : ''}. ${mat('f')} ve ${mat('\\frac{\\partial f}{\\partial y}')} bu noktanın çevresinde sürekli.</p>`;
-        h += k === 'kok'
-          ? `<p>Kalın eğri bu çözümdür (sayısal hesapla çizildi). ${x0 > 0 ? 'Aralığı sıfırın sağında kalır.' : 'Aralığı sıfırın solunda kalır.'} Eğri ${mat('x=0')} doğrusunu geçemez.</p>`
-          : `<p>Kalın eğri bu çözümdür. Yatay eksene değdiği noktada teklik biter, bu yüzden garanti yalnız ${mat('x_0')} çevresindeki bir aralık içindir.</p>`;
-      }
-      ac.innerHTML = h;
-    }
-    ciz();
-  };
 })();
 
 /* Konu 2 arayüzleri: aileEgim, yolSec, yokEt, cemberAile */
@@ -1306,7 +1215,7 @@
   };
 
   // ---------------------------------------------------------------- 2) hangi yolu seçmeli?
-  const YOL = { yal: 'Sabiti yalnız bırak, türev al', top: 'Taraf tarafa topla ya da çıkar', cek: 'Sabitleri çek, yerine yaz', ora: 'Türevi oranla', ozd: 'Özdeşlik kullan', det: 'Determinant' };
+  const YOL = { yal: 'Sabiti yalnız bırak, türev al', top: 'Taraf tarafa topla ya da çıkar', cek: 'Sabitleri çek, yerine yaz', ora: 'Türevi oranla', ozd: 'Özdeşlik kullan' };
   // t: [parça, sabit mi]; y: yol -> [2 rahat | 1 işler ama uzun | 0 uymaz, açıklama]
   const KARAR = [
     { ad: 'y = c / sin x', t: [['y=\\dfrac{1}{\\sin x}\\,\\cdot'], ['c', 1]], n: 1, sn: '\\(c\\) tek sabit. Bir türev yeter, denklem 1. mertebeden çıkar.', son: "y'\\sin x+y\\cos x=0", s: '2.36',
@@ -1314,19 +1223,19 @@
     { ad: 'y = c₁e⁻²ˣ + c₂e³ˣ', t: [['y='], ['c_1', 1], ['e^{-2x}+'], ['c_2', 1], ['e^{3x}']], n: 2, sn: 'İki terimi birleştiremezsin, üsler farklı. İki sabit, iki türev.', son: "y''-y'-6y=0", s: '2.24',
       y: { top: [2, "Türev alınca terimler değişmez, yalnız katsayıları değişir. \\(y'+2y=5c_2e^{3x}\\) işlemi \\(c_1\\)'i hemen siler."], cek: [1, "\\(c_1e^{-2x}\\) ve \\(c_2e^{3x}\\)'i bulup yerine yazabilirsin. Çekmek için zaten taraf tarafa işlem yapman gerekir, bir adım daha uzundur."], ozd: [0, 'Üstel terimler arasında \\(\\sin^2+\\cos^2=1\\) gibi bir özdeşlik yok.'], ora: [0, "\\(y\\) ve \\(y'\\) içinde iki ayrı sabit var. Bölünce sadeleşmezler. Oranlama tek sabit kaldığında işler."] } },
     { ad: 'y = c₁x + c₂e⁻ˣ', t: [['y='], ['c_1', 1], ['x+'], ['c_2', 1], ['e^{-x}']], n: 2, sn: '\\(x\\) ile \\(e^{-x}\\) farklı fonksiyonlar. İki sabit, iki türev.', son: "(x+1)y''+xy'-y=0", s: '2.19',
-      y: { cek: [2, "\\(y''=c_2e^{-x}\\): en altta tek sabit kaldı. Oradan \\(c_1=y'+y''\\) çıkar, ikisini aileye yaz."], det: [1, 'İşler: \\(u_1=x\\), \\(u_2=e^{-x}\\). Ama sabitler burada iki satırda çekiliyor, determinant açmak daha uzun.'], ozd: [0, 'Sabitler çarpan durumunda. Özdeşlik kullanacak bir yer yok.'], ora: [0, "\\(y'=c_1-c_2e^{-x}\\) içinde iki sabit var. Oranlayınca sadeleşmez."] } },
+      y: { cek: [2, "\\(y''=c_2e^{-x}\\): en altta tek sabit kaldı. Oradan \\(c_1=y'+y''\\) çıkar, ikisini aileye yaz."], ozd: [0, 'Sabitler çarpan durumunda. Özdeşlik kullanacak bir yer yok.'], ora: [0, "\\(y'=c_1-c_2e^{-x}\\) içinde iki sabit var. Oranlayınca sadeleşmez."] } },
     { ad: 'y = sin(x + c₁) + c₂', t: [['y=\\sin(x+'], ['c_1', 1], [')+'], ['c_2', 1]], n: 2, sn: '\\(c_1\\) dalgayı yana, \\(c_2\\) yukarı kaydırır. İki bağımsız sabit.', son: "(y')^2+(y'')^2=1", s: '2.21',
-      y: { ozd: [2, "\\(y'=\\cos(x+c_1)\\), \\(y''=-\\sin(x+c_1)\\). Aynı açının kosinüsü ve sinüsü: kareleri toplamı 1. \\(c_1\\)'i hiç bulmadan kurtulursun."], cek: [0, '\\(c_1\\) fonksiyonun içinde. Çekmek için \\(\\arcsin\\) gerekir, işler karışır.'], top: [0, "Toplayıp çıkarmak sinüsün içindeki \\(c_1\\)'i yok etmez."], det: [0, 'Determinant, sabitler çarpan ise kullanılır. \\(c_1\\) burada çarpan değil.'] } },
+      y: { ozd: [2, "\\(y'=\\cos(x+c_1)\\), \\(y''=-\\sin(x+c_1)\\). Aynı açının kosinüsü ve sinüsü: kareleri toplamı 1. \\(c_1\\)'i hiç bulmadan kurtulursun."], cek: [0, '\\(c_1\\) fonksiyonun içinde. Çekmek için \\(\\arcsin\\) gerekir, işler karışır.'], top: [0, "Toplayıp çıkarmak sinüsün içindeki \\(c_1\\)'i yok etmez."] } },
     { ad: 'y = c₁ + c₂ ln x', t: [['y='], ['c_1', 1], ['+'], ['c_2', 1], ['\\ln x']], n: 2, sn: 'Biri toplamda, biri çarpan. İki sabit, iki türev.', son: "xy''+y'=0", s: '2.16',
       y: { yal: [2, "Türevde \\(c_1\\) kaybolur: \\(y'=\\frac{c_2}{x}\\). \\(x\\) ile çarp, \\(xy'=c_2\\). Bir türev daha al, bitti."], ora: [1, "Bu da kısa: \\(\\frac{y''}{y'}=-\\frac1x\\). Yalnız \\(y'\\neq0\\) gerektiğini unutma, sonucu paydasız yaz."], ozd: [0, 'Logaritma için kullanılacak bir özdeşlik yok, sabit de içeride değil.'], top: [1, "\\(x^2y''=-c_2\\) ile \\(xy'=c_2\\) toplanır, yine sıfır çıkar. İşler, ama önce satırları \\(x\\) ile çarpman gerekir."] } },
     { ad: '(x − c₁)² + y² = c₂²', t: [['(x-'], ['c_1', 1], [')^2+y^2='], ['c_2^2', 1]], n: 2, sn: 'Merkezin yeri ve yarıçap: iki sabit, iki türev.', son: "1+(y')^2+yy''=0", s: '2.6',
-      y: { yal: [2, "\\(c_2^2\\) zaten yalnız: kapalı türev al, \\(x-c_1+yy'=0\\). Şimdi \\(c_1\\) yalnız: bir türev daha."], cek: [1, "Önce \\(y=\\pm\\sqrt{c_2^2-(x-c_1)^2}\\) yazıp türev alabilirsin. Köklü türevler işi çok uzatır."], top: [0, 'Sabitler karenin içinde. Satırları toplamak onları silmez.'], det: [0, 'Sabitler çarpan değil, birinci kuvvette de değil. Determinant uygulanamaz.'] } },
+      y: { yal: [2, "\\(c_2^2\\) zaten yalnız: kapalı türev al, \\(x-c_1+yy'=0\\). Şimdi \\(c_1\\) yalnız: bir türev daha."], cek: [1, "Önce \\(y=\\pm\\sqrt{c_2^2-(x-c_1)^2}\\) yazıp türev alabilirsin. Köklü türevler işi çok uzatır."], top: [0, 'Sabitler karenin içinde. Satırları toplamak onları silmez.'] } },
     { ad: 'y = c₁x² + c₂e⁻³ˣ + 4', t: [['y='], ['c_1', 1], ['x^2+'], ['c_2', 1], ['e^{-3x}+4']], n: 2, sn: '4 keyfi değil, bellidir. İki sabit, iki türev.', son: "\\begin{aligned}&x(3x+2)y''+(9x^2-2)y'\\\\&-6(3x+1)(y-4)=0\\end{aligned}", s: '2.18',
-      y: { det: [2, '\\(u=y-4\\) de. Sütunlar \\(u\\), \\(x^2\\), \\(e^{-3x}\\). Üstel çarpan sütundan atılır, yalnız sayılar ve \\(x\\) kuvvetleri kalır.'], cek: [2, "\\(y''+3y'=2c_1(3x+1)\\) ile \\(c_1\\) çekilir, sonra \\(c_2e^{-3x}\\). Bu da iyi bir yol, kesirleri toplarken dikkat et."], ozd: [0, 'Sabitler çarpan durumunda, özdeşlik gerekmez.'], ora: [0, 'Hiçbir satırda sabit tek başına kalmıyor, oran sadeleşmez.'] } },
-    { ad: 'y = c₁eˣ⁺ᶜ²', t: [['y='], ['c_1', 1], ['e^{x+'], ['c_2', 1], ['}']], tam: 'y=c_1e^{x+c_2}', n: 1, sn: '\\(c_1e^{x+c_2}=(c_1e^{c_2})\\,e^x=C\\,e^x\\). İki harf, ama birleşince \\(\\textbf{tek}\\) keyfi sayı.', son: "y'=y", s: 'Ek 3',
-      y: { ora: [2, "\\(y'=Ce^x\\) ile \\(y=Ce^x\\) aynı: \\(\\frac{y'}{y}=1\\). Sabit tek adımda sadeleşti."], yal: [1, '\\(ye^{-x}=C\\) yazıp türev alabilirsin. Doğru, bir satır daha uzun.'], ozd: [0, 'Üsteki sabit zaten çarpana dönüşüyor, özdeşlik gerekmez.'], det: [0, 'Tek sabit kaldı, 3×3 determinant için ikinci fonksiyon yok.'] } },
+      y: { cek: [2, "\\(y''+3y'=2c_1(3x+1)\\) ile \\(c_1\\) çekilir, sonra \\(c_2e^{-3x}\\). Kesirleri toplarken dikkat et."], ozd: [0, 'Sabitler çarpan durumunda, özdeşlik gerekmez.'], ora: [0, 'Hiçbir satırda sabit tek başına kalmıyor, oran sadeleşmez.'] } },
+    { ad: 'y = c₁eˣ⁺ᶜ²', t: [['y='], ['c_1', 1], ['e^{x+'], ['c_2', 1], ['}']], tam: 'y=c_1e^{x+c_2}', n: 1, sn: '\\(c_1e^{x+c_2}=(c_1e^{c_2})\\,e^x=C\\,e^x\\). İki harf, ama birleşince \\(\\textbf{tek}\\) keyfi sayı.', son: "y'=y", s: 'Ek 2',
+      y: { ora: [2, "\\(y'=Ce^x\\) ile \\(y=Ce^x\\) aynı: \\(\\frac{y'}{y}=1\\). Sabit tek adımda sadeleşti."], yal: [1, '\\(ye^{-x}=C\\) yazıp türev alabilirsin. Doğru, bir satır daha uzun.'], ozd: [0, 'Üsteki sabit zaten çarpana dönüşüyor, özdeşlik gerekmez.'] } },
     { ad: '(x − c₁)² + (y − c₂)² = r², r belli', t: [['(x-'], ['c_1', 1], [')^2+(y-'], ['c_2', 1], [')^2=r^2']], n: 2, sn: '\\(r\\) verilmiş bir sayı, keyfi değil. Yalnız merkezin iki koordinatı keyfi.', son: "\\big(1+(y')^2\\big)^3=r^2(y'')^2", s: '2.7',
-      y: { cek: [2, "İki kapalı türevden \\(y-c_2\\) ve \\(x-c_1\\) blokları çekilir, çember denklemine yazılır. \\(r\\) sonuçta kalır."], yal: [0, 'Sabitler iki ayrı karenin içinde. İkisi birden yalnız bırakılamaz, üçüncü bir türev ise mertebeyi gereksiz büyütür.'], top: [0, 'Satırları toplamak karenin içindeki sabitleri silmez.'], det: [0, 'Sabitler çarpan değil, determinant uygulanamaz.'] } },
+      y: { cek: [2, "İki kapalı türevden \\(y-c_2\\) ve \\(x-c_1\\) blokları çekilir, çember denklemine yazılır. \\(r\\) sonuçta kalır."], yal: [0, 'Sabitler iki ayrı karenin içinde. İkisi birden yalnız bırakılamaz, üçüncü bir türev ise mertebeyi gereksiz büyütür.'], top: [0, 'Satırları toplamak karenin içindeki sabitleri silmez.'] } },
     { ad: 'y = c₁ + c₂x + c₃e⁻²ˣ', t: [['y='], ['c_1', 1], ['+'], ['c_2', 1], ['x+'], ['c_3', 1], ['e^{-2x}']], n: 3, sn: 'Üç ayrı fonksiyon (\\(1\\), \\(x\\), \\(e^{-2x}\\)), üç sabit, üç türev.', son: "y'''+2y''=0", s: '2.29',
       y: { ora: [2, "İki türevde \\(c_1\\) ve \\(c_2\\) gider. \\(\\frac{y'''}{y''}=\\frac{-8c_3e^{-2x}}{4c_3e^{-2x}}=-2\\)."], cek: [1, 'Üç sabiti de çekmek işler. Ama ilk ikisi türevde kendiliğinden kayboluyor, onlarla uğraşma.'], ozd: [0, 'Özdeşlik kullanacak bir yer yok.'], yal: [1, "\\(y''e^{2x}=4c_3\\) yazıp türev alabilirsin. Doğru, oranlamak daha kısa."] } },
   ];
@@ -2267,19 +2176,17 @@
 
   // ---------------------------------------------------------------- 2) türü tanı
   // Parça: [tex, derece]. derece null: işaret, rozet yok; 'x' homojenliği bozan parça
-  const TUR = { hom: 'Homojen', kes: 'Sabitli, doğrular kesişiyor', par: 'Sabitli, doğrular paralel', hic: 'Hiçbiri' };
+  const TUR = { hom: 'Homojen', kes: 'Sabitli, doğrular kesişiyor', hic: 'Hiçbiri' };
   const HM = [
     { ad: "y′ = (x + y)/(x − y)", t: [['x', 1], ['+', null], ['y', 1], ['\\Big/', null], ['x', 1], ['-', null], ['y', 1]], c: 'hom', n: 'Üstte ve altta bütün terimler 1. dereceden. Bölümün derecesi \\(1-1=0\\).', i: '\\(y=vx\\)' },
     { ad: "(x² + y²)dx − 2xy dy = 0", t: [['x^2', 2], ['+', null], ['y^2', 2], ['\\ \\big|\\ ', null], ['2xy', 2]], c: 'hom', n: '\\(M=x^2+y^2\\) ve \\(N=-2xy\\), ikisi de 2. dereceden.', i: '\\(y=vx\\)' },
     { ad: "(x² − y²)dx − y dy = 0", t: [['x^2', 2], ['-', null], ['y^2', 2], ['\\ \\big|\\ ', null], ['y', 1]], c: 'hic', n: '\\(M\\) 2. dereceden, \\(N\\) 1. dereceden. Dereceler eşit değil. Kare olduğu için doğru denklemi de değil.' },
     { ad: "x y′ = y − x e^(y/x)", t: [['x', 1], ["y'", null], ['=', null], ['y', 1], ['-', null], ['x\\,e^{y/x}', 1]], c: 'hom', n: '\\(e^{y/x}\\) içi 0. dereceden, bu yüzden \\(x\\,e^{y/x}\\) 1. dereceden. \\(x\\)\'e bölünce yalnız \\(\\frac yx\\) kalır.', i: '\\(y=vx\\)' },
     { ad: "y′ = (x − y + 2)/(x + y − 2)", t: [['x', 1], ['-', null], ['y', 1], ['+', null], ['2', 0], ['\\Big/', null], ['x', 1], ['+', null], ['y', 1], ['-', null], ['2', 0]], c: 'kes', n: 'Sabitler bozuyor. \\(a_1b_2-a_2b_1=1\\cdot1-1\\cdot(-1)=2\\neq0\\): doğrular kesişir.', i: '\\(x=X+h,\\ y=Y+k\\)' },
-    { ad: "y′ = (x − 2y + 2)/(−2x + 4y − 3)", t: [['x', 1], ['-', null], ['2y', 1], ['+', null], ['2', 0], ['\\Big/', null], ['-2x', 1], ['+', null], ['4y', 1], ['-', null], ['3', 0]], c: 'par', n: '\\(1\\cdot4-(-2)\\cdot(-2)=0\\): doğrular paralel. Payda \\(-2(x-2y)-3\\).', i: '\\(u=x-2y\\)' },
     { ad: "y′ = x² + y", t: [["y'", null], ['=', null], ['x^2', 2], ['+', null], ['y', 1]], c: 'hic', n: 'Terimlerin dereceleri 2 ve 1, farklı. Doğruların oranı da değil.' },
     { ad: "x y′ = y(1 + ln y − ln x)", t: [['x', 1], ["y'", null], ['=', null], ['y', 1], ['\\big(1+\\ln y-\\ln x\\big)', 0]], c: 'hom', n: '\\(\\ln y-\\ln x=\\ln\\frac yx\\), 0. dereceden. Geriye \\(\\frac yx\\big(1+\\ln\\frac yx\\big)\\) kalır.', i: '\\(y=vx\\)' },
     { ad: "(3x − 4y − 3)y′ = y − x + 1", t: [['3x', 1], ['-', null], ['4y', 1], ['-', null], ['3', 0], ['\\ \\big|\\ ', null], ['y', 1], ['-', null], ['x', 1], ['+', null], ['1', 0]], c: 'kes', n: '\\(y\'=\\frac{-x+y+1}{3x-4y-3}\\). \\((-1)(-4)-3\\cdot1=1\\neq0\\): doğrular kesişir.', i: '\\(x=X+1,\\ y=Y\\)' },
     { ad: "y′ = y/x + sin x", t: [["y'", null], ['=', null], ['\\frac yx', 0], ['+', null], ['\\sin x', 'x']], c: 'hic', n: '\\(\\sin x\\) içinde \\(x\\) tek başına. \\(\\sin(tx)\\) içinden \\(t\\) çıkmaz, derecesi yoktur.' },
-    { ad: "(x − y + 2)dx + (2x − 2y − 2)dy = 0", t: [['x', 1], ['-', null], ['y', 1], ['+', null], ['2', 0], ['\\ \\big|\\ ', null], ['2x', 1], ['-', null], ['2y', 1], ['-', null], ['2', 0]], c: 'par', n: '\\(2x-2y=2(x-y)\\). \\(1\\cdot(-2)-2\\cdot(-1)=0\\): doğrular paralel.', i: '\\(u=x-y\\)' },
     { ad: "x y y′ = y² − x√(x² + y²)", t: [['xy', 2], ["y'", null], ['=', null], ['y^2', 2], ['-', null], ['x\\sqrt{x^2+y^2}', 2]], c: 'hom', n: 'Karekök dereceyi ikiye böler: \\(\\sqrt{x^2+y^2}\\) 1. derece, \\(x\\) ile çarpılınca 2. derece. Bütün terimler 2. dereceden.', i: '\\(y=vx\\)' },
     { ad: "y′ = 2(y + 2)²/(x + y − 1)²", t: [['(', null], ['y', 1], ['+', null], ['2', 0], [')^2', null], ['\\Big/', null], ['(', null], ['x', 1], ['+', null], ['y', 1], ['-', null], ['1', 0], [')^2', null]], c: 'kes', n: 'İki doğrunun oranının karesi. \\(0\\cdot1-1\\cdot1=-1\\neq0\\): doğrular kesişir.', i: '\\(x=X+3,\\ y=Y-2\\)' },
   ];
@@ -2389,15 +2296,6 @@
       ["Y^2+2XY-X^2=C", '\\(2\\) ile çarpıldı, \\(v=\\frac YX\\) yazıldı, \\(X^2\\) ile çarpıldı. Daha bitmedi: harfler hâlâ büyük.', '1. geri dönüş'],
       ["(y-2)^2+2x(y-2)-x^2=C", '\\(X=x\\), \\(Y=y-2\\) yazıldı. Kaydırma yaptıysan <b>iki kez</b> geri dönersin.', '2. geri dönüş'],
     ] },
-    { ad: 'y′ = (x − 2y + 2)/(−2x + 4y − 3)  (paralel)', k: [
-      ["\\frac{dy}{dx}=\\frac{x-2y+2}{-2x+4y-3}", '\\(1\\cdot4-(-2)(-2)=0\\): doğrular <b>paralel</b>, kesim noktası yok. Kaydırma işlemez.', 'tür'],
-      ["\\frac{dy}{dx}=\\frac{(x-2y)+2}{-2\\,(x-2y)-3}", 'Pay da payda da aynı paketi içeriyor: \\(x-2y\\).', 'paketi gör'],
-      ["@v{u}@=x-2y,\\qquad\\frac{du}{dx}=1-2\\frac{dy}{dx}", 'Pakete \\(u\\) adı verildi ve \\(x\\)\'e göre türevi alındı.', 'u seç'],
-      ["\\frac{du}{dx}=1+@v{\\frac{2(u+2)}{2u+3}}@=@v{\\frac{4u+7}{2u+3}}@", "\\(y'\\) yerine \\(-\\frac{u+2}{2u+3}\\) yazıldı. Sağda yalnız \\(u\\) var.", 'yerine yaz'],
-      ["@v{\\frac{2u+3}{4u+7}\\,du}@=@x{dx}@", 'Ayrıldı. Sağda \\(\\frac{dx}{x}\\) değil, yalın \\(dx\\) var.', 'ayır'],
-      ["@v{\\tfrac12\\Big[u-\\tfrac14\\ln|4u+7|\\Big]}@=@x{x}@+C", '\\(2u+3=\\frac12(4u+7)-\\frac12\\) yazılıp kesir bölündü.', 'integral'],
-      ["\\tfrac12\\Big[x-2y-\\tfrac14\\ln|4x-8y+7|\\Big]=x+C", '\\(u=x-2y\\) yazıldı. 02.08.2015 sınavının 4. sorusu bu.', 'geri dön'],
-    ] },
   ];
   V.reg.vOynat = function (host) {
     const ust = el('div', 'k1-ust k4-sec');
@@ -2409,7 +2307,7 @@
     const P = new V.Player(host, {
       speed: 1,
       stageClass: 'k4-sayfa',
-      legend: [['k4-lv', "v'li (ya da u'lu) taraf"], ['k4-lx', "x'li taraf"]],
+      legend: [['k4-lv', "v'li taraf"], ['k4-lx', "x'li taraf"]],
       render(f, sure, O) {
         O.stage.innerHTML = f.L.map(([t, , ad], j) => `<div class="k4-sat ${j === f.i ? 'on' : ''}"><span class="k4-no">${j + 1}. ${ad}</span><div class="k4-fo">${matd(ren(t))}</div></div>`).join('');
         const son = O.stage.lastElementChild;
@@ -2561,10 +2459,8 @@
   const OT = [
     { ad: 'Soru 4.14', p: [1, -1, 2], q: [1, 1, -2] },
     { ad: 'Soru 4.15', p: [0, 1, 2], q: [1, 1, -1], kare: 1 },
-    { ad: 'Soru 4.29', p: [-1, 1, 1], q: [3, -4, -3] },
+    { ad: 'Soru 4.28', p: [-1, 1, 1], q: [3, -4, -3] },
     { ad: 'Ek 3', p: [1, 3, -4], q: [3, 1, -4] },
-    { ad: 'Soru 4.24', p: [1, -2, 2], q: [-2, 4, -3], u: 'u=x-2y', ug: "y'=\\frac{u+2}{-2u-3}" },
-    { ad: 'Soru 4.33', p: [3, -4, -2], q: [3, -4, -3], u: 'u=3x-4y', ug: "y'=\\frac{u-2}{u-3}" },
   ];
   V.reg.otele = function (host) {
     const c = G.kart(host, 'Orijini taşı, sabitleri sıfırla');
@@ -2649,7 +2545,6 @@
       else if (K) h += !s1 || !s2
         ? `<p class="gr-hukum ara">Bir sabit gitti, öteki duruyor</p><p>Yeni orijin yalnız ${!s1 ? 'mavi' : 'yeşil'} doğrunun üzerinde. O doğru boyunca ilerle, ${!s1 ? 'yeşil' : 'mavi'} doğruyla buluştuğu yere git.</p>`
         : '<p class="gr-hukum kotu">Sabitler duruyor</p><p>Bir sabitin sıfır olması için yeni orijin o doğrunun <b>üzerinde</b> olmalı. İkisi birden ancak kesim noktasında sıfırlanır.</p>';
-      else h += `<p class="gr-hukum ${!s1 || !s2 ? 'ara' : 'kotu'}">${!s1 || !s2 ? 'Biri sıfırlanınca öteki kalıyor' : 'Sabitler duruyor'}</p><p>Doğrular paralel, ortak noktaları yok. Nereye gidersen git iki sabit birden sıfır olmaz. Onun yerine paket kullan: ${mat(o.u)}. O zaman ${mat(o.ug)} olur ve denklem ayrılır.</p>`;
       ac.innerHTML = h;
     }
     ciz();
@@ -3118,7 +3013,7 @@
   };
 })();
 
-/* Konu 6 arayüzleri: carpanGor, carpanKarar, usAra, carpanOynat
+/* Konu 6 arayüzleri: carpanGor, carpanKarar, carpanOynat
    Denklem verisindeki "s" dizileri tex/dogrula/konu06.py tarafından sympy ile sınanır. */
 (function () {
   'use strict';
@@ -3303,11 +3198,6 @@
       F: [['3'], ['2e^{2x}+3', '\\(e^{2x}\\) içinde \\(y\\) yok, \\(y\\)\'ye göre türevi 0\'dır.'], ['2', '\\(N=1\\) sabittir, türevi \\(0\\)\'dır, \\(1\\) değil.']],
       b1: '\\frac31=3', b2: '\\frac3{-(e^{2x}+3y)}',
       U: [['e^{3x}'], ['x^3', 'Kesir \\(\\frac3x\\) olsaydı \\(x^3\\) olurdu. Burada sabit 3.'], ['3x', 'Bu yalnız integral. \\(e\\) üssü alınmamış.']], y: '3e^{3x}' },
-    { ad: '(3y + 4xy²) dx + (2x + 3x²y) dy = 0', c: 'yok', s: ['3*y+4*x*y^2', '2*x+3*x^2*y', '1+2*x*y', '3+8*x*y', '2+6*x*y'],
-      d: '(3y+4xy^2)\\,dx+(2x+3x^2y)\\,dy=0', My: '3+8xy', Nx: '2+6xy',
-      F: [['1+2xy'], ['5+14xy', 'Türevler toplanmış, çıkarılması gerekir.'], ['1-2xy', '\\(8xy-6xy=+2xy\\).']],
-      b1: '\\frac{1+2xy}{x(2+3xy)}', b2: '\\frac{1+2xy}{-y(3+4xy)}',
-      U: [['x^2y'], ['x^2', 'İki bölme de temiz çıkmadı. Yalnız \\(x\\)\'e bağlı çarpan yok.'], ['y', 'İki bölme de temiz çıkmadı. Yalnız \\(y\\)\'ye bağlı çarpan yok.']], us: '\\(1+2xy=m(2+3xy)-n(3+4xy)\\) eşitliğinden \\(m=2\\), \\(n=1\\).', y: '6x^2y+12x^3y^2' },
     { ad: '(sin²x + cos²y) dx − tan x · sin 2y dy = 0', c: 'N', s: ['sin(x)^2+cos(y)^2', '-tan(x)*sin(2*y)', 'sin(2*y)*tan(x)^2', '-sin(2*y)', '-sin(2*y)/cos(x)^2', '-tan(x)', 'cos(x)'],
       d: '(\\sin^2x+\\cos^2y)\\,dx-\\tan x\\,\\sin2y\\,dy=0', My: '-\\sin2y', Nx: '-\\sec^2x\\,\\sin2y',
       F: [['\\sin2y\\,\\tan^2x'], ['-\\sin2y\\,\\tan^2x', 'Sıra ters. \\(\\sec^2x-1=\\tan^2x\\) artılı kalır.'], ['\\sin2y\\,\\sec^2x', '\\(M_y=-\\sin2y\\) terimi unutulmuş.']],
@@ -3344,11 +3234,11 @@
         },
         d: () => {
           const [a, b] = xy();
-          return (a && b ? 'İki kesir de tek değişkenli. İstediğini seç, iki ayrı çarpan bulursun.' : a ? `İlk kesirde ${mat('y')} kalmadı: çarpan ${mat('\\mu(x)')}. İkinciye bakmaya gerek yoktu.` : b ? `İlk kesirde ${mat('y')} kaldı, ikincisinde ${mat('x')} kalmadı: çarpan ${mat('\\mu(y)')}.` : `İkisinde de iki değişken birden var. Tek değişkenli çarpan yok, ${mat('\\mu=x^my^n')} denenir.`) + (D.not ? ' ' + met(D.not) : '');
+          return (a && b ? 'İki kesir de tek değişkenli. İstediğini seç, iki ayrı çarpan bulursun.' : a ? `İlk kesirde ${mat('y')} kalmadı: çarpan ${mat('\\mu(x)')}. İkinciye bakmaya gerek yoktu.` : b ? `İlk kesirde ${mat('y')} kaldı, ikincisinde ${mat('x')} kalmadı: çarpan ${mat('\\mu(y)')}.` : `İkisinde de iki değişken birden var. Tek değişkenli çarpan yok, başka bir türe bakılır.`) + (D.not ? ' ' + met(D.not) : '');
         },
       },
-      { ad: 'Çarpan', s: () => (D.c === 'yok' ? `${mat('\\mu=x^my^n')} biçiminde hangisi çalışır?` : `Kesrin integralini al, ${mat('e')} üssünü yaz. ${mat('\\mu')} hangisi?`), o: () => D.U.map(([t, n]) => [mat(t), n]),
-        d: () => `${mat('\\mu=' + D.U[0][0])}. ${D.us ? met(D.us) + ' ' : ''}Çarpılmış denklemde iki türev de ${mat(D.y)}: <b>tam oldu</b>.${D.kayip ? ` Bölerken ${mat('y=0')} çözümü kaybolur, cevaba ayrıca yazılır.` : ''}` },
+      { ad: 'Çarpan', s: () => `Kesrin integralini al, ${mat('e')} üssünü yaz. ${mat('\\mu')} hangisi?`, o: () => D.U.map(([t, n]) => [mat(t), n]),
+        d: () => `${mat('\\mu=' + D.U[0][0])}. Çarpılmış denklemde iki türev de ${mat(D.y)}: <b>tam oldu</b>.${D.kayip ? ` Bölerken ${mat('y=0')} çözümü kaybolur, cevaba ayrıca yazılır.` : ''}` },
     ];
     const satir = (ad, t, temiz, tek, kalan) => `<div class="k6-kes ${temiz ? 'iyi' : ''}"><h5>${ad}</h5><div class="k6-f">${mat('\\displaystyle ' + t)}</div><p>${temiz ? `✓ ${tek}` : `✗ ${kalan}`}</p></div>`;
     function sec(i) {
@@ -3402,92 +3292,7 @@
     sec(0);
   };
 
-  // ---------------------------------------------------------------- 3) x^m y^n arama
-  // t: her ortak kuvvet için a: M'deki, b: N'deki katsayı; k: [i, j] kuvvetleri; koşul a(n+j+1) = b(m+i+1); c = a(j+1) - b(i+1)
-  const US = [
-    { ad: '(3y + 4xy²) dx + (2x + 3x²y) dy = 0', s: ['3*y+4*x*y^2', '2*x+3*x^2*y'], t: [{ k: [0, 0], a: 3, b: 2, c: 1 }, { k: [1, 1], a: 4, b: 3, c: 2 }], h: [2, 1], F: 'x^3y^2+x^4y^3=C', d: '(3y+4xy^2)\\,dx+(2x+3x^2y)\\,dy=0' },
-    { ad: 'Soru 6.15: y(xy + 3) dx + x(3 + 4xy) dy = 0', s: ['y*(x*y+3)', 'x*(3+4*x*y)'], t: [{ k: [0, 0], a: 3, b: 3, c: 0 }, { k: [1, 1], a: 1, b: 4, c: -6 }], h: [-2, -2], F: '\\ln|x|+4\\ln|y|-\\frac3{xy}=C', d: 'y(xy+3)\\,dx+x(3+4xy)\\,dy=0' },
-    { ad: 'Soru 6.8: (2xy + 4x³y²) dx + (3x² + 4x⁴y) dy = 0', s: ['2*x*y+4*x^3*y^2', '3*x^2+4*x^4*y'], t: [{ k: [1, 0], a: 2, b: 3, c: -4 }, { k: [3, 1], a: 4, b: 4, c: -8 }], h: [0, 2], F: 'x^2y^3+x^4y^4=C', d: '(2xy+4x^3y^2)\\,dx+(3x^2+4x^4y)\\,dy=0' },
-    { ad: 'y dx + 2x dy = 0', s: ['y', '2*x'], t: [{ k: [0, 0], a: 1, b: 2, c: -1 }], h: [0, 1], F: 'xy^2=C', d: 'y\\,dx+2x\\,dy=0' },
-    { ad: 'Soru 6.16: −y dx + x dy = 0', s: ['-y', 'x'], t: [{ k: [0, 0], a: -1, b: 1, c: -2 }], h: [-1, -1], F: 'y=Cx', d: '-y\\,dx+x\\,dy=0' },
-  ];
-  const kuv = (h, v) => (v === 0 ? '' : v === 1 ? h : `${h}^{${v}}`);
-  const usTex = (p, q) => {
-    const [P, Q] = [[p, 'x'], [q, 'y']].reduce(([a, b], [v, h]) => (v > 0 ? [a + kuv(h, v), b] : v < 0 ? [a, b + kuv(h, -v)] : [a, b]), ['', '']);
-    return Q ? `\\frac{${P || 1}}{${Q}}` : P || '1';
-  };
-  const ust2 = (h, k) => (k === 0 ? `${h}` : `${h}+${k}`);
-  V.reg.usAra = function (host) {
-    const c = G.kart(host, 'm ve n değerini ara');
-    let q = US[0];
-    let m = 0;
-    let n = 0;
-    const ust = el('div', 'k1-ust');
-    const s = el('select');
-    s.setAttribute('aria-label', 'Denklem seç');
-    US.forEach((d, j) => s.append(new Option(d.ad, j)));
-    s.onchange = () => {
-      q = US[+s.value];
-      git(0, 0);
-    };
-    ust.append(s);
-    c.append(ust);
-    const g = el('div', 'gr-iki');
-    g.style.marginTop = '12px';
-    const sol = el('div');
-    g.append(sol);
-    c.append(g);
-    const duz = (W) => G.duzlem({ W, H: Math.round(Math.min(370, Math.max(270, W * 0.8))), x: [-3.6, 3.6], y: [-3.6, 3.6], xad: 'm', yad: 'n', xadim: 1, yadim: 1 });
-    const kalan = (t) => t.a * n - t.b * m + t.c;
-    const sahne = G.sahne(sol, (W) => {
-      const D = duz(W);
-      q.t.forEach((t, j) => D.egri((x) => (t.b * x - t.c) / t.a, j ? 'k6-iki' : 'ana'));
-      const iyi = q.t.every((t) => kalan(t) === 0);
-      const sag = m > 1;
-      D.nokta(m, n, iyi ? 'ok' : 'kotu').yazi(m, n, `(${say(m)}; ${say(n)})`, iyi ? 'ok' : 'vur', sag ? -11 : 11, n > 2 ? 22 : -11, sag ? 'end' : 'start');
-      return D.svg(`m n düzleminde tamlık doğruları, seçili nokta m = ${say(m)}, n = ${say(n)}`);
-    }, (px, py, W) => {
-      const D = duz(W);
-      git(yv(D.tx(px), -3, 3, 1), yv(D.ty(py), -3, 3, 1));
-    });
-    const ac = G.canli();
-    g.append(ac);
-    const r = el('div', 'gr-kaylar');
-    sol.append(r);
-    const km = G.kaydir(r, 'm =', { min: -3, max: 3, val: m }, (v) => ((m = v), ciz()));
-    const kn = G.kaydir(r, 'n =', { min: -3, max: 3, val: n }, (v) => ((n = v), ciz()));
-    const r2 = el('div', 'viz-row gr-sat');
-    sol.append(r2);
-    G.dugme(r2, 'Çalışan bir çarpan göster', () => git(...q.h), 'primary-soft');
-    function git(a, b) {
-      m = a;
-      n = b;
-      km.set(m);
-      kn.set(n);
-      ciz();
-    }
-    function ciz() {
-      sahne();
-      const iyi = q.t.every((t) => kalan(t) === 0);
-      const kac = q.t.filter((t) => kalan(t) === 0).length;
-      let H = `<p>${mat(q.d)}</p><p>${mat(`\\mu=x^{${m}}y^{${n}}=${usTex(m, n)}`)}</p><p>Katsayılar (solda ${mat('(\\mu M)_y')}, sağda ${mat('(\\mu N)_x')}):</p>`;
-      q.t.forEach((t, j) => {
-        const L = t.a * (n + t.k[1] + 1);
-        const R = t.b * (m + t.k[0] + 1);
-        const on = (k, h) => (k === 1 ? '' : k === -1 ? '-' : k) + (Math.abs(k) === 1 ? h.replace(/^\(|\)$/g, (z) => (k === 1 ? '' : z)) : h);
-        const kosul = `${on(t.a, `(${ust2('n', t.k[1] + 1)})`)}=${on(t.b, `(${ust2('m', t.k[0] + 1)})`)}`;
-        H += `<div class="k6-kat ${j ? 'iki' : ''}"><div>${mat(`${t.k[0] ? `x^{${ust2('m', t.k[0])}}` : 'x^m'}${t.k[1] ? `y^{${ust2('n', t.k[1])}}` : 'y^n'}:`)} ${mat(kosul)}</div><div>${mat(`${tsay(L)}${L === R ? '=' : '\\neq'}${tsay(R)}`)} ${L === R ? '<b class="ok">✓</b>' : '<b class="kotu">✗</b>'}</div></div>`;
-      });
-      if (iyi)
-        H += `<p class="gr-hukum ok">Çarpan bulundu: test tutuyor</p><p>${q.t.length > 1 ? 'Nokta iki doğrunun kesişiminde. İki koşul birden sağlandı, başka bir m, n çifti yok.' : 'Tek koşul var, tek doğru var. Doğrunun <b>her noktası</b> bir çarpan verir: bu denklemin sonsuz çarpanı var.'}</p><p>${q.t.length > 1 ? 'Çözüm:' : 'Hangi çarpanı seçersen seç, eğriler aynı:'}</p>${matd(q.F)}`;
-      else
-        H += `<p class="gr-hukum ${kac ? 'ara' : 'kotu'}">${kac ? 'Bir koşul sağlandı, öteki sağlanmadı' : q.t.length > 1 ? 'İki koşul da sağlanmadı' : 'Koşul sağlanmadı'}</p><p>${kac ? 'Nokta bir doğrunun üstünde. O doğru boyunca ilerle, öteki doğruyla kesiştiği yere git.' : 'Noktayı doğrunun üzerine getir. Bir doğru, bir kuvvetin katsayılarını eşitleyen bütün m, n çiftleridir.'}</p>`;
-      ac.innerHTML = H;
-    }
-    ciz();
-  };
-
-  // ---------------------------------------------------------------- 4) çözüm oynatıcısı
+  // ---------------------------------------------------------------- 3) çözüm oynatıcısı
   // s: [M, N, mu, F]; a: satırlar [etiket, parçalar, açıklama]; parça: tex ya da [tex, sınıf]
   const OY = [
     { ad: 'Soru 6.1: (4xy + 3y² − x) dx + x(x + 2y) dy = 0', s: ['4*x*y+3*y^2-x', 'x*(x+2*y)', 'x^2', 'x^4*y+x^3*y^2-x^4/4'], a: [
@@ -3565,10 +3370,10 @@
     yukle(0);
   };
 
-  V.k6veri = { gor: GOR, karar: KAR, us: US, oynat: OY }; // doğrulama betiği okur
+  V.k6veri = { gor: GOR, karar: KAR, oynat: OY }; // doğrulama betiği okur
 })();
 
-/* Konu 7 arayüzleri: muAra, lineerOynat, yapiGor, noktaAralik, kimeGore */
+/* Konu 7 arayüzleri: muAra, lineerOynat, yapiGor, noktaAralik */
 (function () {
   'use strict';
   const V = window.BZV;
@@ -3917,74 +3722,7 @@
     kur();
   };
 
-  // ---------------------------------------------------------------- 5) y'ye göre mi, x'e göre mi?
-  // k: 'y', 'x', 'iki', 'yok'. y ve x: [yazılış, neden]
-  const KG = [
-    { ad: 'y′ = 1/(x + y²)', d: '\\frac{dy}{dx}=\\frac{1}{x+y^2}', k: 'x', y: ["y'=\\frac{1}{x+y^2}", '\\(y^2\\) paydada. \\(y\'+p(x)y=q(x)\\) kalıbına sokulamaz.'], x: ['\\frac{dx}{dy}-x=y^2', '\\(x\\) birinci kuvvette, katsayısı \\(-1\\), sağ taraf yalnız \\(y\\).'], mu: '\\mu(y)=e^{-y}', son: 'x=-y^2-2y-2+Ce^{y}' },
-    { ad: 'x dy − y dx = 2x³ dx', d: 'x\\,dy-y\\,dx=2x^3\\,dx', k: 'y', y: ["y'-\\frac{1}{x}y=2x^2", '\\(x\\,dx\\)\'e bölünce kalıp hazır.'], x: ['\\frac{dx}{dy}=\\frac{x}{y+2x^3}', '\\(x^3\\) paydada, \\(x\\) birinci kuvvette değil.'], mu: '\\mu(x)=\\frac{1}{x}', son: 'y=x^3+Cx' },
-    { ad: 'y dx + (2x − yeʸ) dy = 0', d: 'y\\,dx+(2x-ye^{y})\\,dy=0', k: 'x', y: ["y'=-\\frac{y}{2x-ye^{y}}", '\\(y\\) hem üstte hem altta, üstelik \\(e^{y}\\) içinde.'], x: ['\\frac{dx}{dy}+\\frac{2}{y}x=e^{y}', '\\(y\\,dy\\)\'ye bölünce \\(x\\) sade kaldı.'], mu: '\\mu(y)=y^2', son: 'xy^2=(y^2-2y+2)e^{y}+C' },
-    { ad: 'y′ = x + y²', d: "y'=x+y^2", k: 'yok', y: ["y'-y^2=x", '\\(y^2\\) var.'], x: ['\\frac{dx}{dy}=\\frac{1}{x+y^2}', '\\(x\\) paydada.'], not: 'Ters çevirmek her zaman işe yaramaz. Sağ tarafta \\(y^2\\) bulunan bu tür denklemlere Konu 9\'da bakılır.' },
-    { ad: 'x dy − y dx = 0', d: 'x\\,dy-y\\,dx=0', k: 'iki', y: ["y'-\\frac{1}{x}y=0", '\\(p=-\\frac{1}{x}\\), \\(q=0\\).'], x: ['\\frac{dx}{dy}-\\frac{1}{y}x=0', '\\(p(y)=-\\frac{1}{y}\\), \\(q(y)=0\\).'], mu: '\\mu(x)=\\frac{1}{x}', son: 'y=Cx', not: 'İkisi de olur. Ayrıca değişkenlerine ayrılır, en kısa yol odur.' },
-    { ad: 'y′ = 1/(eʸ − x)', d: '\\frac{dy}{dx}=\\frac{1}{e^{y}-x}', k: 'x', y: ["y'=\\frac{1}{e^{y}-x}", '\\(y\\) üssün içinde.'], x: ['\\frac{dx}{dy}+x=e^{y}', '\\(x\\) birinci kuvvette, sağ taraf yalnız \\(y\\).'], mu: '\\mu(y)=e^{y}', son: 'x=\\frac{1}{2}e^{y}+Ce^{-y}' },
-    { ad: 'y′ = (sin²x − y) cos x', d: "y'=(\\sin^2x-y)\\cos x", k: 'y', y: ["y'+(\\cos x)y=\\sin^2x\\cos x", 'Parantez açılınca \\(y\\) birinci kuvvette. Karmaşık olan yalnız \\(x\\).'], x: ['\\frac{dx}{dy}=\\frac{1}{(\\sin^2x-y)\\cos x}', '\\(x\\) sinüsün içinde.'], mu: '\\mu(x)=e^{\\sin x}', son: 'y=\\sin^2x-2\\sin x+2+Ce^{-\\sin x}' },
-    { ad: '(1 + y²) dx = (arctan y − x) dy', d: '(1+y^2)\\,dx=(\\arctan y-x)\\,dy', k: 'x', y: ["y'=\\frac{1+y^2}{\\arctan y-x}", '\\(y^2\\) ve \\(\\arctan y\\) var.'], x: ['\\frac{dx}{dy}+\\frac{x}{1+y^2}=\\frac{\\arctan y}{1+y^2}', 'Katsayı ve sağ taraf yalnız \\(y\\)\'ye bağlı.'], mu: '\\mu(y)=e^{\\arctan y}', son: 'x=\\arctan y-1+Ce^{-\\arctan y}' },
-    { ad: 'y′ + xy = xy³', d: "y'+xy=xy^3", k: 'yok', y: ["y'+xy=xy^3", 'Sol taraf uygun, ama sağda \\(y^3\\) var.'], x: ['\\frac{dx}{dy}=\\frac{1}{x(y^3-y)}', '\\(x\\) paydada.'], not: 'Bu biçim (Bernoulli) bir dönüşümle lineer yapılır, Konu 8\'de.' },
-  ];
-  const SEC = [['y', 'Yalnız y’ye göre'], ['x', 'Yalnız x’e göre'], ['iki', 'İkisine göre de'], ['yok', 'Hiçbirine göre']];
-  V.reg.kimeGore = function (host) {
-    const c = G.kart(host, 'Lineer mi? y’ye göre mi, x’e göre mi?');
-    let i = 0;
-    let ver = null;
-    let dog = 0;
-    const cev = new Set();
-    const s = acilir(c, 'Denklem seç', KG.map((q, n) => `${n + 1}. ${q.ad}`), (v) => sec(v));
-    const den = el('div', 'k1-den');
-    const sr = el('div', 'k1-sec');
-    const ac = G.canli();
-    const alt = el('div', 'viz-row gr-sat');
-    c.append(den, el('p', 'k1-soru', 'Bu denklem hangisine göre lineer?'), sr, ac, alt);
-    const kut = (ad, [t, n], ok) => `<div class="k7-kut ${ok ? 'ok' : 'kotu'}"><p>${ad}: ${ok ? 'lineer' : 'lineer değil'}</p>${matd(t)}<p>${met(n)}</p></div>`;
-    function sec(n) {
-      i = n;
-      s.value = n;
-      ver = null;
-      ciz();
-    }
-    function ciz(odak) {
-      const q = KG[i];
-      den.innerHTML = mat(q.d);
-      sr.innerHTML = '';
-      SEC.forEach(([k, t]) => {
-        const b = G.dugme(sr, t, () => {
-          ver = k;
-          if (!cev.has(i)) {
-            cev.add(i);
-            if (k === q.k) dog++;
-          }
-          ciz(true);
-        }, ver === null ? 'primary-soft' : k === q.k ? 'dogru' : k === ver ? 'yanlis' : '');
-        b.disabled = ver !== null;
-      });
-      alt.innerHTML = '';
-      if (ver === null) {
-        ac.innerHTML = `<p class="gr-not">Önce ${mat("y'")} için kalıbı dene. Olmuyorsa ${mat('\\frac{dx}{dy}')} yaz ve ${mat('x')} için dene. Sonra cevapla.</p>`;
-        return;
-      }
-      const ok = ver === q.k;
-      ac.innerHTML =
-        `<p class="gr-hukum ${ok ? 'ok' : 'kotu'}">${ok ? 'Doğru' : 'Değil. Doğrusu: ' + SEC.find((x) => x[0] === q.k)[1].toLocaleLowerCase('tr')}</p>` +
-        `<div class="k7-iki">${kut('y’ye göre', q.y, q.k === 'y' || q.k === 'iki')}${kut('x’e göre', q.x, q.k === 'x' || q.k === 'iki')}</div>` +
-        (q.mu ? `<p>Çarpan ${mat(q.mu)}, çözüm:</p>${matd(q.son)}` : '') + (q.not ? `<p>${met(q.not)}</p>` : '') + `<p class="gr-not">İlk denemede doğru: ${dog} / ${cev.size}</p>`;
-      const b = G.dugme(alt, 'Sıradaki denklem', () => {
-        sec((i + 1) % KG.length);
-        sr.querySelector('button').focus({ preventScroll: true });
-      }, 'primary');
-      if (odak) b.focus({ preventScroll: true });
-    }
-    sec(0);
-  };
-
-  V.k7veri = { mu: MU, oynat: OY, yapi: YP, nokta: NA.map((q) => ({ ...q, f: String(q.f), C: String(q.C) })), kime: KG }; // doğrulama betiği okur
+  V.k7veri = { mu: MU, oynat: OY, yapi: YP, nokta: NA.map((q) => ({ ...q, f: String(q.f), C: String(q.C) })) }; // doğrulama betiği okur
 })();
 
 /* Konu 8 arayüzleri: kuvvetAra, bernoulliOynat, uyAynasi, bernoulliMi */
@@ -4279,20 +4017,17 @@
   };
 
   // ---------------------------------------------------------------- 4) Bernoulli mi?
-  // t: lin | by | bx | yok.  f: dy/dx (sympy yazımı), P, Q: standart biçimin p ve q'su. s: standart biçim, L: u'ya göre lineer hâli
-  const TUR = { lin: 'Lineer (y’ye ya da x’e göre)', by: 'Bernoulli, y’ye göre', bx: 'Bernoulli, x’e göre', yok: 'Hiçbiri' };
+  // t: lin | by | yok.  f: dy/dx (sympy yazımı), P, Q: standart biçimin p ve q'su. s: standart biçim, L: u'ya göre lineer hâli
+  const TUR = { lin: 'Lineer', by: 'Bernoulli', yok: 'Hiçbiri' };
   const BM = [
     { ad: "x²y′ − y² = 2xy", d: "x^2y'-y^2=2xy", t: 'by', n: 2, f: '(y**2+2*x*y)/x**2', P: '-2/x', Q: '1/x**2', s: "y'-\\frac{2}{x}y=\\frac{1}{x^2}y^2", L: "u'+\\frac{2}{x}u=-\\frac{1}{x^2}", w: '\\(x^2\\)\'ye böl, \\(y\\) terimini sola al. Üç terim kalır: \\(y\'\\), \\(y\\) ve \\(y^2\\).' },
     { ad: 'y′ + 2xy = x·e^(−x²)', d: "y'+2xy=xe^{-x^2}", t: 'lin', f: 'x*exp(-x**2)-2*x*y', w: '\\(y\\) yalnız birinci kuvvette, sağ tarafta \\(y\\) yok. Dönüşüm gerekmez, doğrudan \\(\\mu\\) bulunur.' },
     { ad: 'xy′ − 4y = x²√y', d: "xy'-4y=x^2\\sqrt{y}", t: 'by', n: 0.5, f: '(4*y+x**2*sqrt(y))/x', P: '-4/x', Q: 'x', s: "y'-\\frac{4}{x}y=x\\,y^{1/2}", L: "u'-\\frac{2}{x}u=\\frac{x}{2}", w: 'Kök de bir kuvvettir: \\(\\sqrt{y}=y^{1/2}\\).' },
     { ad: 'y′ + y = xy² + 1', d: "y'+y=xy^2+1", t: 'yok', f: 'x*y**2+1-y', w: '\\(xy^2\\)\'nin yanında \\(y\\) içermeyen \\(1\\) terimi var. \\(y^2\\)\'ye bölünce \\(\\frac{1}{y^2}\\) kalır, \\(u=\\frac{1}{y}\\) onu temizlemez. Bu tür (Riccati) Konu 9\'da.' },
     { ad: '2xyy′ = y² − 2x³', d: "2xyy'=y^2-2x^3", t: 'by', n: -1, f: '(y**2-2*x**3)/(2*x*y)', P: '-1/(2*x)', Q: '-x**2', s: "y'-\\frac{1}{2x}y=-x^2y^{-1}", L: "u'-\\frac{1}{x}u=-2x^2", w: '\\(2xy\\)\'ye bölünce \\(\\frac{y}{2x}\\) ve \\(\\frac{x^2}{y}\\) kalır. \\(\\frac{1}{y}=y^{-1}\\) de bir kuvvettir.' },
-    { ad: 'y′ = y/(x²y² − x)', d: "y'=\\frac{y}{x^2y^2-x}", t: 'bx', n: 2, f: 'y/(x**2*y**2-x)', P: '1/y', Q: 'y', s: '\\frac{dx}{dy}+\\frac{1}{y}x=y\\,x^2', L: '\\frac{du}{dy}-\\frac{1}{y}u=-y', w: 'Ters çevir: \\(\\frac{dx}{dy}=\\frac{x^2y^2-x}{y}=yx^2-\\frac{x}{y}\\). Yalnız \\(x\\) ve \\(x^2\\) var.' },
     { ad: 'y′ = y − xy³e^(−2x)', d: "y'=y-xy^3e^{-2x}", t: 'by', n: 3, f: 'y-x*y**3*exp(-2*x)', P: '-1', Q: '-x*exp(-2*x)', s: "y'-y=-xe^{-2x}y^3", L: "u'+2u=2xe^{-2x}", w: '\\(y\\) sola geçince kalıp görünür. \\(xe^{-2x}\\) yalnız \\(x\\)\'e bağlı, \\(q\\)\'nun parçası.' },
-    { ad: 'y′ = 1/(x + y²)', d: "y'=\\frac{1}{x+y^2}", t: 'lin', f: '1/(x+y**2)', w: 'Ters çevir: \\(\\frac{dx}{dy}-x=y^2\\). \\(x\\) yalnız birinci kuvvette, sağ taraf yalnız \\(y\\)\'ye bağlı: \\(x\\)\'e göre <b>lineer</b>. Buradaki \\(y^2\\) bağımsız değişkenin kuvvetidir, zararsızdır.' },
     { ad: 'y′ + 2xy + xy⁴ = 0', d: "y'+2xy+xy^4=0", t: 'by', n: 4, f: '-2*x*y-x*y**4', P: '2*x', Q: '-x', s: "y'+2xy=-x\\,y^4", L: "u'-6xu=3x", w: '\\(y^4\\) terimi sağa geçer ve eksi olur: \\(q=-x\\).' },
     { ad: 'y′ + y = xy² + y³', d: "y'+y=xy^2+y^3", t: 'yok', f: 'x*y**2+y**3-y', w: 'İki ayrı bozan kuvvet var: \\(y^2\\) ve \\(y^3\\). Birini bölerek yok edersen öteki kalır. Tek bir \\(n\\) okunamaz.' },
-    { ad: 'y′ = 1/(xy + x²y³)', d: "y'=\\frac{1}{xy+x^2y^3}", t: 'bx', n: 2, f: '1/(x*y+x**2*y**3)', P: '-y', Q: 'y**3', s: '\\frac{dx}{dy}-y\\,x=y^3x^2', L: '\\frac{du}{dy}+y\\,u=-y^3', w: 'Paydada iki terim var, ters çevir: \\(\\frac{dx}{dy}=xy+x^2y^3\\).' },
     { ad: 'x dy − y dx = √(xy) dx', d: 'x\\,dy-y\\,dx=\\sqrt{xy}\\,dx', t: 'by', n: 0.5, f: '(y+sqrt(x*y))/x', P: '-1/x', Q: '1/sqrt(x)', s: "y'-\\frac{1}{x}y=\\frac{1}{\\sqrt{x}}\\,y^{1/2}", L: "u'-\\frac{1}{2x}u=\\frac{1}{2\\sqrt{x}}", w: '\\(x>0\\) için \\(\\sqrt{xy}=\\sqrt{x}\\sqrt{y}\\). \\(dx\\)\'e ve \\(x\\)\'e böl.' },
   ];
   V.reg.bernoulliMi = function (host) {
@@ -4309,19 +4044,18 @@
     let D;
     let adim;
     let ver;
-    const harf = () => (D.t === 'bx' ? 'x' : 'y');
     const N = [-1, 0.5, 2, 3, 4];
     const ADIM = [
       { ad: 'Tür', s: () => 'Hangi tür?', o: () => Object.entries(TUR), d: () => D.t },
       { ad: 'n', s: () => 'n kaç?', o: () => N.map((v) => [v, mat(tsay(v))]), d: () => D.n },
-      { ad: 'u', s: () => 'Hangi dönüşüm lineer yapar?', o: () => [...new Set([1 - D.n, -D.n, D.n - 1, D.n, D.n + 1])].filter((v) => v).slice(0, 4).sort((a, b) => a - b).map((v) => [v, mat(`u=${kuv(harf(), v)}`)]), d: () => 1 - D.n },
+      { ad: 'u', s: () => 'Hangi dönüşüm lineer yapar?', o: () => [...new Set([1 - D.n, -D.n, D.n - 1, D.n, D.n + 1])].filter((v) => v).slice(0, 4).sort((a, b) => a - b).map((v) => [v, mat(`u=${kuv('y', v)}`)]), d: () => 1 - D.n },
     ];
     const adimSay = () => (D.n === undefined ? 1 : 3);
     const metin = (i) => ADIM[i].o().find((q) => q[0] === ADIM[i].d())[1];
     function neden(i) {
       if (i === 0) return `<p>${met(D.w)}</p>` + (D.s ? `<p>Standart biçim:</p>${matd(D.s)}` : '');
-      if (i === 1) return `<p>Standart biçime bak:</p>${matd(D.s)}<p>Sağdaki kuvvet ${mat(kuv(harf(), D.n))}, öyleyse ${mat(`n=${tsay(D.n)}`)}.</p>`;
-      const yan = ver !== 1 - D.n ? `<p>${mat(`u=${kuv(harf(), ver)}`)} seçseydin sağda ${mat(kuv(harf(), D.n + ver - 1))} kalırdı, lineer olmazdı.</p>` : '';
+      if (i === 1) return `<p>Standart biçime bak:</p>${matd(D.s)}<p>Sağdaki kuvvet ${mat(kuv('y', D.n))}, öyleyse ${mat(`n=${tsay(D.n)}`)}.</p>`;
+      const yan = ver !== 1 - D.n ? `<p>${mat(`u=${kuv('y', ver)}`)} seçseydin sağda ${mat(kuv('y', D.n + ver - 1))} kalırdı, lineer olmazdı.</p>` : '';
       return `${yan}<p>${mat(`1-n=1-${G.par(D.n)}=${tsay(1 - D.n)}`)}. ${mat('p')} ve ${mat('q')} bu sayıyla çarpılır:</p>${matd(D.L)}<p>Artık Konu 7'deki lineer denklem.</p>`;
     }
     function sec(i) {
@@ -4372,7 +4106,7 @@
   V.k8veri = { uy: UY, mi: BM, oynat: OY };
 })();
 
-/* Konu 9 arayüzleri: adayDene, riccatiOynat, riccatiAile, tahminLineer, ikiOzel */
+/* Konu 9 arayüzleri: adayDene, riccatiOynat, riccatiAile, ikiOzel */
 (function () {
   'use strict';
   const V = window.BZV;
@@ -4708,110 +4442,7 @@
     ciz();
   };
 
-  // ---------------------------------------------------------------- 4) tahmin et, lineer hâli yaz
-  // p, q, y1: sympy yazımı. A: [tex, değer, hata türü], L: [tex, u katsayısı, sağ taraf, hata türü]
-  const BIC = [['ax', '\\frac{a}{x}'], ['xm', 'a\\,x^m\\ (m>0)'], ['tan', '\\tan x'], ['exp', 'a\\,e^{x}'], ['sab', 'k\\ \\text{(sabit)}']];
-  const HATA = {
-    sag: 'Katsayılar, terimler <b>sağdayken</b> okunmuş. Önce her şeyi sola al: \\(p\\) ve \\(q\\) işaret değiştirir.',
-    isr: '\\(2p\\,y_1\\) çarpımının <b>işareti</b> yanlış. \\(p\\) ve \\(y_1\\) işaretleriyle birlikte çarpılır.',
-    iki: '\\(2\\) çarpanı unutulmuş. \\(y^2\\) açılınca orta terim \\(\\frac{2y_1}{u}\\) gelir.',
-    ters: 'Toplamın işareti ters çevrilmiş. Şimdi yalnız \\(2p\\,y_1+q\\) soruluyor, formülün eksisi sonraki adımda gelecek.',
-    art: 'Formülün <b>eksisi</b> unutulmuş: \\(u\'\\mathbf{-}(2p\\,y_1+q)\\,u=p\\).',
-    pek: 'Sağ taraf \\(p\\) olmalı, \\(-p\\) değil. \\(w=y-y_1\\) ile yazılan Bernoulli\'de \\(-p\\) olur, karıştırma.',
-  };
-  const TL = [
-    { ad: 'x²y′ = x²y² + xy − 3', d: "x^2y'=x^2y^2+xy-3", b: 'ax', bn: '\\(x^2\\)\'ye bölününce \\(y^2\\)\'nin katsayısı sabit, ötekiler \\(\\frac{y}{x}\\) ve \\(\\frac{1}{x^2}\\). \\(\\frac{a}{x}\\) her terimi \\(\\frac{\\text{sayı}}{x^2}\\) yapar. \\(a^2+2a-3=0\\), \\(a=1\\) alalım.', s: "y'-y^2-\\frac{1}{x}y+\\frac{3}{x^2}=0", yt: '\\frac{1}{x}', y1: '1/x', p: '-1', q: '-1/x', r: '3/x**2',
-      A: [['-\\frac{3}{x}', '-3/x'], ['\\frac{3}{x}', '3/x', 'sag'], ['\\frac{1}{x}', '1/x', 'isr'], ['-\\frac{2}{x}', '-2/x', 'iki']],
-      L: [["u'+\\frac{3}{x}u=-1", '3/x', '-1'], ["u'-\\frac{3}{x}u=-1", '-3/x', '-1', 'art'], ["u'+\\frac{3}{x}u=1", '3/x', '1', 'pek']] },
-    { ad: 'xy′ = y² + y − x²', d: "xy'=y^2+y-x^2", b: 'xm', bn: 'Katsayılar \\(x\\)\'in kuvvetleri. \\(y=x^m\\) konunca \\((m-1)x^m=x^{2m}-x^2\\), yani \\(m=1\\).', s: "y'-\\frac{1}{x}y^2-\\frac{1}{x}y+x=0", yt: 'x', y1: 'x', p: '-1/x', q: '-1/x', r: 'x',
-      A: [['2+\\frac{1}{x}', '2+1/x', 'sag'], ['-2-\\frac{1}{x}', '-2-1/x'], ['2-\\frac{1}{x}', '2-1/x', 'isr'], ['-1-\\frac{1}{x}', '-1-1/x', 'iki']],
-      L: [["u'-\\left(2+\\frac{1}{x}\\right)u=-\\frac{1}{x}", '-2-1/x', '-1/x', 'art'], ["u'+\\left(2+\\frac{1}{x}\\right)u=-\\frac{1}{x}", '2+1/x', '-1/x'], ["u'+\\left(2+\\frac{1}{x}\\right)u=\\frac{1}{x}", '2+1/x', '1/x', 'pek']] },
-    { ad: 'y′ = sec²x − (tan x)y + y²', d: "y'=\\sec^2x-(\\tan x)\\,y+y^2", b: 'tan', bn: '\\((\\tan x)\'=\\sec^2x\\) denklemde hazır duruyor. Kalan iki terim \\(-\\tan^2x+\\tan^2x=0\\).', s: "y'-y^2+(\\tan x)\\,y-\\sec^2x=0", yt: '\\tan x', y1: 'tan(x)', p: '-1', q: 'tan(x)', r: '-1/cos(x)**2',
-      A: [['3\\tan x', '3*tan(x)', 'isr'], ['\\tan x', 'tan(x)', 'sag'], ['-\\tan x', '-tan(x)'], ['0', '0', 'iki']],
-      L: [["u'+(\\tan x)\\,u=1", 'tan(x)', '1', 'pek'], ["u'-(\\tan x)\\,u=-1", '-tan(x)', '-1', 'art'], ["u'+(\\tan x)\\,u=-1", 'tan(x)', '-1']] },
-    { ad: 'y′ + e^(−x)·y² − 3y + e^x = 0', d: "y'+e^{-x}y^2-3y+e^{x}=0", b: 'exp', bn: '\\(e^{-x}\\cdot(ae^x)^2=a^2e^x\\): bütün terimler \\(e^x\\) türünden olur. \\(a+a^2-3a+1=(a-1)^2=0\\), \\(a=1\\).', s: "y'+e^{-x}y^2-3y+e^{x}=0", yt: 'e^x', y1: 'exp(x)', p: 'exp(-x)', q: '-3', r: 'exp(x)',
-      A: [['-1', '-1'], ['1', '1', 'ters'], ['-5', '-5', 'isr'], ['-2', '-2', 'iki']],
-      L: [["u'-u=e^{-x}", '-1', 'exp(-x)', 'art'], ["u'+u=e^{-x}", '1', 'exp(-x)'], ["u'+u=-e^{-x}", '1', '-exp(-x)', 'pek']] },
-    { ad: 'y′ = y² − 3y + 2', d: "y'=y^2-3y+2", b: 'sab', bn: 'Katsayıların hepsi sayı. Sabitin türevi \\(0\\): \\(k^2-3k+2=0\\), \\(k=1\\) alalım.', s: "y'-y^2+3y-2=0", yt: '1', y1: '1', p: '-1', q: '3', r: '-2',
-      A: [['-1', '-1', 'sag'], ['5', '5', 'isr'], ['1', '1'], ['2', '2', 'iki']],
-      L: [["u'-u=-1", '-1', '-1'], ["u'+u=-1", '1', '-1', 'art'], ["u'-u=1", '-1', '1', 'pek']] },
-    { ad: 'y′ − y²/x⁴ − 5y/x − x² = 0', d: "y'-\\frac{1}{x^4}y^2-\\frac{5}{x}y-x^2=0", b: 'xm', bn: 'Katsayılar kuvvet. \\(y\'\\), \\(\\frac{y}{x}\\) ve \\(x^2\\) aynı türden olsun diye \\(m-1=2\\), \\(m=3\\). \\((a+1)^2=0\\), \\(a=-1\\).', s: "y'-\\frac{1}{x^4}y^2-\\frac{5}{x}y-x^2=0", yt: '-x^3', y1: '-x**3', p: '-1/x**4', q: '-5/x', r: '-x**2',
-      A: [['-\\frac{7}{x}', '-7/x', 'isr'], ['-\\frac{3}{x}', '-3/x'], ['\\frac{3}{x}', '3/x', 'ters'], ['-\\frac{4}{x}', '-4/x', 'iki']],
-      L: [["u'+\\frac{3}{x}u=-\\frac{1}{x^4}", '3/x', '-1/x**4'], ["u'+\\frac{3}{x}u=\\frac{1}{x^4}", '3/x', '1/x**4', 'pek'], ["u'-\\frac{3}{x}u=-\\frac{1}{x^4}", '-3/x', '-1/x**4', 'art']] },
-  ];
-  V.reg.tahminLineer = function (host) {
-    const c = G.kart(host, 'Özel çözümü tahmin et, lineer denkleme kadar götür');
-    const s = acilir(c, 'Denklem seç', TL.map((q, i) => `${i + 1}. ${q.ad}`), (i) => sec(i));
-    const den = el('div', 'k8-den');
-    const oz = el('ul', 'k1-ozet');
-    const soru = el('div');
-    c.append(den, oz, soru);
-    let D;
-    let adim;
-    let ver;
-    const dog = (L, n) => L.findIndex((t) => t.length === n);
-    const ADIM = [
-      { ad: 'Biçim', s: () => 'Özel çözüm için hangi biçimi denersin?', o: () => BIC.map((t) => t[1]), d: () => BIC.findIndex((t) => t[0] === D.b) },
-      { ad: '2py₁ + q', s: () => `${mat(`y_1=${D.yt}`)} alındı. ${mat('2p\\,y_1+q')} kaç?`, o: () => D.A.map((t) => t[0]), d: () => dog(D.A, 2) },
-      { ad: 'Lineer', s: () => 'Lineer denklem hangisi?', o: () => D.L.map((t) => t[0]), d: () => dog(D.L, 3) },
-    ];
-    function neden() {
-      if (adim === 0) return `<p>${met(D.bn)}</p>`;
-      const yan = adim === 1 ? D.A[ver][2] : D.L[ver][3];
-      const h = yan ? `<p>${met(HATA[yan])}</p>` : '';
-      if (adim === 1) return `${h}<p>Standart biçim:</p>${matd(D.s)}<p>${mat(`p=${D.pt}`)}, ${mat(`q=${D.qt}`)}, ${mat(`y_1=${D.yt}`)}, öyleyse ${mat(`2p\\,y_1+q=${D.A[ADIM[1].d()][0]}`)}.</p>`;
-      return `${h}<p>${mat("u'-(2p\\,y_1+q)\\,u=p")} formülünde ${mat(`2p\\,y_1+q=${D.A[ADIM[1].d()][0]}`)} ve ${mat(`p=${D.pt}`)} yazıldı:</p>${matd(D.L[ADIM[2].d()][0])}<p>Gerisi Konu 7'deki lineer denklem, sonra ${mat(`y=${D.yt}+\\frac{1}{u}`)}.</p>`;
-    }
-    function sec(i) {
-      s.value = i;
-      D = TL[i];
-      const tx = (v) => ({ '-1': '-1', '-1/x': '-\\frac{1}{x}', x: 'x', 'tan(x)': '\\tan x', 'exp(-x)': 'e^{-x}', '-3': '-3', 3: '3', '-1/x**4': '-\\frac{1}{x^4}', '-5/x': '-\\frac{5}{x}' }[v]);
-      D.pt = tx(D.p);
-      D.qt = tx(D.q);
-      adim = 0;
-      ver = null;
-      ciz();
-    }
-    const odakla = () => soru.querySelector('.k1-sec button').focus({ preventScroll: true });
-    function ciz(odak) {
-      den.innerHTML = mat('\\displaystyle ' + D.d);
-      const A = ADIM[adim];
-      oz.innerHTML = ADIM.map((a, i) => `<li class="${i === adim ? 'on' : ''}">${i + 1}. ${a.ad}${i < adim || (i === adim && ver !== null) ? ': <b>' + mat(i ? a.o()[a.d()] : `y_1=${D.yt}`) + '</b>' : ''}</li>`).join('');
-      soru.innerHTML = '';
-      soru.append(el('p', 'k1-soru', A.s()));
-      const r = el('div', 'k1-sec k7-aday');
-      A.o().forEach((t, i) => {
-        const b = G.dugme(r, mat(t), () => {
-          ver = i;
-          ciz(true);
-        }, ver === null ? 'primary-soft' : i === A.d() ? 'dogru' : i === ver ? 'yanlis' : '');
-        b.disabled = ver !== null;
-      });
-      soru.append(r);
-      const ac = G.canli();
-      soru.append(ac);
-      if (ver === null) {
-        if (adim === 0) ac.innerHTML = '<p class="gr-not">Önce kendin cevapla. Doğru ya da yanlış, gerekçesi hemen yazılır.</p>';
-        return;
-      }
-      const dg = ver === A.d();
-      ac.innerHTML = `<p class="gr-hukum ${dg ? 'ok' : 'kotu'}">${dg ? 'Doğru' : `Değil. Doğrusu: ${mat(A.o()[A.d()])}`}</p>${neden()}`;
-      const son = adim === 2;
-      const b = G.dugme(soru, son ? 'Sıradaki denklem' : `Sonraki adım: ${ADIM[adim + 1].ad}`, () => {
-        if (son) sec((+s.value + 1) % TL.length);
-        else {
-          adim++;
-          ver = null;
-          ciz();
-        }
-        odakla();
-      }, 'primary');
-      if (odak) b.focus({ preventScroll: true });
-    }
-    sec(0);
-  };
-
-  // ---------------------------------------------------------------- 5) iki özel çözüm: oran
+  // ---------------------------------------------------------------- 4) iki özel çözüm: oran
   // r(x) = (y-y1)/(y-y2) = C e(x),  y = (y1 - r y2)/(1 - r)
   const IK = [
     { ad: 'y′ = y² − 3y + 2', d: "y'=y^2-3y+2", y1: '1', y2: '2', p: '-1', e: 'exp(-x)', et: 'e^{-x}', at: ['1', '2'], x: [-3, 4], y: [-3, 5], C: -1, X: 0, xa: [-3, 4] },
@@ -4887,7 +4518,7 @@
     ciz();
   };
 
-  V.k9veri = { aday: AD, oynat: OY, aile: AI, tahmin: TL, iki: IK };
+  V.k9veri = { aday: AD, oynat: OY, aile: AI, iki: IK };
 })();
 
 /* Konu 10 arayüzleri: ikiDuzlem, donusumDene, donusumOynat, yontemSec, hangiYontem */
@@ -5019,12 +4650,6 @@
       { t: 'y^2', u: 'y**2', g: '(exp(x**2*u)-2*x*u)/x**2', gt: "u'=\\frac{e^{x^2u}-2xu}{x^2}", h: 'kotu', n: 'Üste \\(x^2u\\) kaldı. Paketin yarısını aldın, \\(x^2\\) dışarıda kaldı.' },
       { t: 'e^{x^2y^2}', u: 'exp(x**2*y**2)', g: 'u**2', gt: "u'=u^2", h: 'ok', tur: 'ayrılabilir', n: 'Üstün kendisi de olur: \\(u\'=u\\cdot(x^2y^2)\'=u\\cdot u\\). Türevini almak biraz daha dikkat ister.' },
     ] },
-    { ad: "y′ = xe^(−y) − 1", d: "y'=x\\,e^{-y}-1", f: 'x*exp(-y)-1', s: [
-      { t: 'e^y', u: 'exp(y)', g: 'x-u', gt: "u'+u=x", h: 'ok', tur: 'lineer', n: 'Denklem \\(e^y\\) ile çarpılınca \\(e^yy\'\\) belirir.' },
-      { t: 'x+y', u: 'x+y', g: 'x*exp(x)*exp(-u)', gt: "u'=x\\,e^{x}\\,e^{-u}", h: 'ok', tur: 'ayrılabilir', n: 'Az görülen ama güzel bir seçim: \\(-1\\), \\(u\'=1+y\'\\) içindeki \\(1\\) ile gitti. \\(e^u\\,du=xe^x\\,dx\\).' },
-      { t: 'e^{-y}', u: 'exp(-y)', g: 'u-x*u**2', gt: "u'-u=-x\\,u^2", h: 'ara', tur: 'Bernoulli, n = 2', n: 'Çözülür, ama bir dönüşüm daha ister. \\(v=\\frac{1}{u}=e^y\\) ile ilk seçeneğe gelirsin.' },
-      { t: '\\ln y', u: 'log(y)', g: '(x*exp(-exp(u))-1)*exp(-u)', gt: "u'=e^{-u}\\left(x\\,e^{-e^{u}}-1\\right)", h: 'kotu', n: '\\(y\\) üste çıkmış, \\(\\ln\\) içinde değil. Tersini almak \\(e^y\\) ile olur.' },
-    ] },
     { ad: "y′ = 2 + √(y − 2x + 3)", d: "y'=2+\\sqrt{y-2x+3}", f: '2+sqrt(y-2*x+3)', s: [
       { t: 'y-2x+3', u: 'y-2*x+3', g: 'sqrt(u)', gt: "u'=\\sqrt{u}", h: 'ok', tur: 'ayrılabilir', n: '\\(u\'=y\'-2\\), sağdaki \\(2\\) gitti.' },
       { t: '\\sqrt{y-2x+3}', u: 'sqrt(y-2*x+3)', g: '1/2', gt: "u'=\\frac{1}{2}", h: 'ok', tur: 'doğrudan integral', n: '\\(2u\\,u\'=y\'-2=u\\). \\(u\\)\'ya bölünce tek satırda biter. Bölerken \\(u=0\\), yani \\(y=2x-3\\) kaybolur.' },
@@ -5036,12 +4661,6 @@
       { t: 'e^{x}', u: 'exp(x)', g: 'u/y-u**2/y**2', gt: '\\frac{du}{dy}-\\frac{1}{y}u=-\\frac{1}{y^2}u^2', h: 'ara', tur: 'Bernoulli, n = 2', n: 'Olur, ama bir dönüşüm daha gerekir: \\(v=\\frac{1}{u}=e^{-x}\\).' },
       { t: 'x+y', u: 'x+y', g: '1+(y-exp(u-y))/y**2', gt: '\\frac{du}{dy}=1+\\frac{y-e^{u-y}}{y^2}', h: 'kotu', n: 'Denklemde \\(x+y\\) paketi yok.' },
       { t: 'xy', u: 'x*y', g: 'u/y+(y-exp(u/y))/y', gt: '\\frac{du}{dy}=\\frac{u}{y}+\\frac{y-e^{u/y}}{y}', h: 'kotu', n: 'Üste \\(\\frac{u}{y}\\) geldi, hiçbir türe uymuyor.' },
-    ] },
-    { ad: "xy′ − y ln y = x²y", d: "xy'-y\\ln y=x^2y", f: '(y*log(y)+x**2*y)/x', s: [
-      { t: '\\ln y', u: 'log(y)', g: 'x+u/x', gt: "u'-\\frac{1}{x}u=x", h: 'ok', tur: 'lineer', n: 'Önce \\(y\\)\'ye bölündü: \\(\\frac{y\'}{y}\\), \\(\\ln y\\)\'nin türevidir.' },
-      { t: '\\frac{y}{x}', u: 'y/x', g: 'u*(log(u*x)+x**2-1)/x', gt: "u'=\\frac{u}{x}\\left(\\ln(ux)+x^2-1\\right)", h: 'kotu', n: '\\(\\ln\\) içinde \\(ux\\) kaldı. Homojen değil.' },
-      { t: 'y^2', u: 'y**2', g: 'u*(log(u)+2*x**2)/x', gt: "u'=\\frac{u}{x}\\left(\\ln u+2x^2\\right)", h: 'kotu', n: 'Denklem aynı biçimde kaldı: hâlâ \\(u\\ln u\\) var. Bir şey kazanmadın.' },
-      { t: 'xy', u: 'x*y', g: 'u*(log(u/x)+x**2+1)/x', gt: "u'=\\frac{u}{x}\\left(\\ln\\frac{u}{x}+x^2+1\\right)", h: 'kotu', n: '\\(xy\'+y\\) yok, bu yüzden \\(xy\\)\'nin türevi hazır durmuyor.' },
     ] },
   ];
   const HK = { ok: ['ok', 'Uygun dönüşüm'], ara: ['ara', 'Çalışır, ama daha uzun'], kotu: ['kotu', 'İşe yaramaz'] };
@@ -5176,9 +4795,9 @@
   // ---------------------------------------------------------------- 4 ve 5) yöntem tanıma
   const YON = [
     { k: 'ayr', ad: 'Ayrılabilir', konu: 3, s: 'Sağ taraf, yalnız x’li bir çarpan ile yalnız y’li bir çarpanın çarpımı olarak yazılabiliyor mu?', i: 'Önce \\(y\'\\)\'yü yalnız bırak. Ortak çarpan parantezine al. \\(e^{x+y}=e^xe^y\\) gibi açılımları unutma. Toplam kalıyorsa cevap hayır.', h: 'Ayır: \\(\\frac{dy}{g(y)}=f(x)\\,dx\\). Böldüğün \\(g(y)=0\\) çözümlerine bak.' },
-    { k: 'lin', ad: 'Lineer', konu: 7, s: 'y ve y′ yalnız birinci kuvvette mi? Yani y′ + p(x)y = q(x) oluyor mu?', i: '\\(y^2\\), \\(\\sqrt{y}\\), \\(\\sin y\\), \\(yy\'\\) varsa hayır. \\(x\\) istediği kadar karışık olabilir. Olmuyorsa bir de \\(\\frac{dx}{dy}\\) yazıp \\(x\\)\'e göre dene.', h: '\\(\\mu=e^{\\int p\\,dx}\\) bul, çarp: \\((\\mu y)\'=\\mu q\\).' },
+    { k: 'lin', ad: 'Lineer', konu: 7, s: 'y ve y′ yalnız birinci kuvvette mi? Yani y′ + p(x)y = q(x) oluyor mu?', i: '\\(y^2\\), \\(\\sqrt{y}\\), \\(\\sin y\\), \\(yy\'\\) varsa hayır. \\(x\\) istediği kadar karışık olabilir.', h: '\\(\\mu=e^{\\int p\\,dx}\\) bul, çarp: \\((\\mu y)\'=\\mu q\\).' },
     { k: 'ber', ad: 'Bernoulli', konu: 8, s: 'Lineer kalıbı bozan tek şey, sağdaki bir yⁿ çarpanı mı?', i: '\\(y\'+p(x)y=q(x)y^n\\) kalıbı. \\(y\'\\), \\(y\\) ve tek bir \\(y^n\\) olmalı. \\(y\\)\'siz terim varsa hayır.', h: '\\(y^n\\)\'ye böl, \\(u=y^{1-n}\\) yaz. Lineer çıkar.' },
-    { k: 'ric', ad: 'Riccati', konu: 9, s: 'y², y ve y’siz terim birlikte mi var? Bir özel çözüm biliniyor ya da kolay bulunuyor mu?', i: '\\(y\'+p\\,y^2+q\\,y+r=0\\). Özel çözüm verilmemişse \\(\\frac{a}{x}\\), \\(ax\\), sabit dene. Bulamıyorsan devam et.', h: '\\(y=y_1+\\frac{1}{u}\\) yaz. Lineer çıkar.' },
+    { k: 'ric', ad: 'Riccati', konu: 9, s: 'y², y ve y’siz terim birlikte mi var? Bir özel çözüm verilmiş mi?', i: '\\(y\'+p\\,y^2+q\\,y+r=0\\). Özel çözüm bilinmiyorsa devam et.', h: '\\(y=y_1+\\frac{1}{u}\\) yaz. Lineer çıkar.' },
     { k: 'hom', ad: 'Homojen', konu: 4, s: 'Denklem yalnız y/x ile yazılabiliyor mu?', i: '\\(x\\) yerine \\(tx\\), \\(y\\) yerine \\(ty\\) yaz. Bütün \\(t\\)\'ler gidiyorsa homojen. Yalnız duran sabitler bozar.', h: '\\(y=vx\\), \\(y\'=v+xv\'\\) yaz. Ayrılabilir çıkar.' },
     { k: 'tam', ad: 'Tam', konu: 5, s: 'M dx + N dy = 0 biçiminde M_y = N_x oluyor mu?', i: 'Her şeyi sola al. \\(dx\\)\'in çarpanı \\(M\\), \\(dy\\)\'nin çarpanı \\(N\\). \\(M\\)\'yi \\(y\\)\'ye, \\(N\\)\'yi \\(x\\)\'e göre türet.', h: '\\(F=\\int M\\,dx+h(y)\\) kur, \\(F_y=N\\) ile \\(h\\)\'yi bul.' },
     { k: 'car', ad: 'İntegral çarpanı', konu: 6, s: 'M_y − N_x farkı N’ye ya da −M’ye bölününce tek değişken kalıyor mu?', i: '\\(\\frac{M_y-N_x}{N}\\) yalnız \\(x\\)\'li ise \\(\\mu(x)\\). \\(\\frac{N_x-M_y}{M}\\) yalnız \\(y\\)\'li ise \\(\\mu(y)\\). Sabit çıkarsa ikisi de olur.', h: '\\(\\mu\\) ile çarp. Denklem tam olur, sonra \\(F\\)\'yi bul.' },
@@ -5209,11 +4828,9 @@
     { ad: "sin y·y′ = cos y − x cos²y", d: "\\sin y\\,y'=\\cos y-x\\cos^2y", f: '(cos(y)-x*cos(y)**2)/sin(y)', M: 'cos(y)-x*cos(y)**2', N: '-sin(y)', c: {
       ayr: [0, '\\(\\cos y\\) ortak, ama parantezde \\(1-x\\cos y\\) kalır.'], lin: [0, '\\(y\\), sinüs ve kosinüsün içinde.'], ber: [0, '\\(y\\)\'ye göre değil. \\(u=\\cos y\\) yazınca Bernoulli olacak.'], ric: [0, '\\(y^2\\) yok.'], hom: [0, 'Kosinüsün içinde yalnız \\(y\\) var.'], tam: [0, '\\(M_y=-\\sin y+2x\\cos y\\sin y\\), \\(N_x=0\\).'], car: [0, 'Bölümlerde hem \\(x\\) hem \\(y\\) kalır.'], don: [1, '\\(u=\\cos y\\): \\(u\'+u=xu^2\\).'] } },
     { ad: "y²dx + (eˣ − y)dy = 0", d: 'y^2\\,dx+(e^x-y)\\,dy=0', f: 'y**2/(y-exp(x))', M: 'y**2', N: 'exp(x)-y', c: {
-      ayr: [0, '\\(e^x-y\\) toplam, ayrılmaz.'], lin: [0, '\\(y\\)\'ye göre \\(y^2\\) var, \\(x\\)\'e göre \\(e^x\\) var.'], ber: [0, '\\(y\\)\'siz çarpan \\(e^x\\) ile \\(y\\) aynı parantezde. \\(x\\)\'e göre de \\(e^x\\) bir \\(x^n\\) değil.'], ric: [0, '\\(y\'\\) yalnız bırakılınca paydada \\(y\\) kalır.'], hom: [0, '\\(e^x\\) dereceyi bozar.'], tam: [0, '\\(M_y=2y\\), \\(N_x=e^x\\).'], car: [0, 'İki bölümde de hem \\(x\\) hem \\(y\\) kalır.'], don: [1, '\\(u=e^{-x}\\), türev \\(y\\)\'ye göre: lineer.'] } },
+      ayr: [0, '\\(e^x-y\\) toplam, ayrılmaz.'], lin: [0, '\\(y^2\\) var, \\(y\'\\) yalnız bırakılınca \\(y\\) paydada da kalır.'], ber: [0, '\\(y\\)\'siz çarpan \\(e^x\\) ile \\(y\\) aynı parantezde.'], ric: [0, '\\(y\'\\) yalnız bırakılınca paydada \\(y\\) kalır.'], hom: [0, '\\(e^x\\) dereceyi bozar.'], tam: [0, '\\(M_y=2y\\), \\(N_x=e^x\\).'], car: [0, 'İki bölümde de hem \\(x\\) hem \\(y\\) kalır.'], don: [1, '\\(u=e^{-x}\\), türev \\(y\\)\'ye göre: lineer.'] } },
     { ad: "2xyy′ = x² + y²", d: "2xy\\,y'=x^2+y^2", f: '(x**2+y**2)/(2*x*y)', M: 'x**2+y**2', N: '-2*x*y', c: {
       ayr: [0, '\\(x^2+y^2\\) çarpanlara ayrılmaz.'], lin: [0, '\\(y\\,y\'\\) ve \\(y^2\\) var.'], ber: [1, '\\(2xy\\)\'ye böl: \\(y\'-\\frac{1}{2x}y=\\frac{x}{2}y^{-1}\\), \\(n=-1\\).'], ric: [0, '\\(y\'\\) yalnız bırakılınca \\(\\frac{1}{y}\\) çıkar.'], hom: [1, 'Bütün terimler ikinci dereceden.'], tam: [0, '\\(M_y=2y\\), \\(N_x=-2y\\).'], car: [1, '\\(\\frac{M_y-N_x}{N}=\\frac{4y}{-2xy}=-\\frac{2}{x}\\), \\(\\mu=\\frac{1}{x^2}\\).'], don: [1, '\\(u=y^2\\): \\(u\'-\\frac{1}{x}u=x\\). Bernoulli ile aynı yol.'] } },
-    { ad: "xy′ − y ln y = x²y", d: "xy'-y\\ln y=x^2y", f: '(y*log(y)+x**2*y)/x', M: 'y*log(y)+x**2*y', N: '-x', c: {
-      ayr: [0, '\\(y\\) ortak, ama parantezde \\(\\ln y+x^2\\) toplamı kalır.'], lin: [0, '\\(\\ln y\\) var.'], ber: [0, '\\(y\\ln y\\) bir \\(y^n\\) değildir.'], ric: [0, '\\(y^2\\) yok.'], hom: [0, '\\(\\ln\\) içinde yalnız \\(y\\) var.'], tam: [0, '\\(M_y=\\ln y+1+x^2\\), \\(N_x=-1\\).'], car: [0, 'Bölümlerde hem \\(x\\) hem \\(y\\) kalır.'], don: [1, '\\(y\\)\'ye böl, \\(u=\\ln y\\): \\(u\'-\\frac{1}{x}u=x\\).'] } },
     { ad: "y′ = e^(x + y)", d: "y'=e^{x+y}", f: 'exp(x+y)', M: 'exp(x+y)', N: '-1', c: {
       ayr: [1, '\\(e^{x+y}=e^x\\cdot e^y\\).'], lin: [0, '\\(y\\) üste çıkmış.'], ber: [0, '\\(e^y\\) bir \\(y^n\\) değildir.'], ric: [0, '\\(y^2\\) yok.'], hom: [0, 'Üstte \\(\\frac{y}{x}\\) değil \\(x+y\\) var.'], tam: [0, '\\(M_y=e^{x+y}\\), \\(N_x=0\\).'], car: [1, '\\(\\frac{N_x-M_y}{M}=-1\\), \\(\\mu=e^{-y}\\).'], don: [1, '\\(u=x+y\\): \\(u\'=1+e^u\\). Ama ayırmak çok daha kısa.'] } },
   ];
@@ -5302,7 +4919,7 @@
   };
 
   V.reg.hangiYontem = function (host) {
-    const c = G.kart(host, 'Hangi yöntem? On beş denklem');
+    const c = G.kart(host, 'Hangi yöntem? On dört denklem');
     // Yöntemler ardışık gelmesin diye sabit karışık sıra
     const sira = [9, 4, 14, 1, 5, 11, 2, 0, 6, 8, 3, 12, 7, 13, 10];
     let n = 0;
@@ -5366,7 +4983,7 @@
   V.veri10 = { IK, DD, DN, OY }; // dogrula/konu10.py okur
 })();
 
-/* Konu 11 arayüzleri: ceviri, katlama, soguma, salgin, karisim */
+/* Konu 11 arayüzleri: ceviri, katlama, soguma, salgin */
 (function () {
   'use strict';
   const V = window.BZV;
@@ -5382,12 +4999,6 @@
     ustel: (y0, r, T, t) => y0 * Math.pow(r, t / T),
     sog: (Td, T0, k, t) => Td + (T0 - Td) * Math.exp(-k * t),
     loj: (N, K, x0, t) => N / (1 + (N / x0 - 1) * Math.exp(-K * t)),
-    hacim: (r1, r2, t) => 100 + (r1 - r2) * t,
-    tuz: (c, r1, r2, y0, t) => {
-      if (r1 === r2) return 100 * c + (y0 - 100 * c) * Math.exp((-r2 * t) / 100);
-      const H = 100 + (r1 - r2) * t;
-      return c * H + (y0 - 100 * c) * Math.pow(100 / H, r2 / (r1 - r2));
-    },
   };
   // HES sonu
 
@@ -5426,17 +5037,6 @@
         { s: '\\(k\\) sayısını hangi bilgi verir?', o: [['\\(x(3)=10\\)'], ['\\(x(0)=1\\)', 'Bu koşul integral sabitini verir.']], d: 0, n: 'Önce \\(x(0)=1\\) ile sabit, sonra \\(x(3)=10\\) ile \\(k\\) bulunur.', m: '\\frac{dx}{dt}=k\\,x\\,(1001-x),\\quad x(0)=1,\\quad x(3)=10' },
       ],
       z: 'Ayrılabilir, basit kesirlerle çözülür: lojistik denklem (Soru 11.8).',
-    },
-    {
-      ad: 'Tuzlu su tankı',
-      c: [['100 litre saf su bulunan bir tanka ', -1], ['dakikada 2 litre, litresinde 3 gram tuz bulunan su giriyor', 1], ['. İyice karışan sıvı ', -1], ['aynı hızla dışarı akıyor', 2], ['. Tanktaki ', -1], ['tuz miktarının değişimi', 0], [' isteniyor. ', -1], ['Başta su saftır', 3], ['.', -1]],
-      a: [
-        { s: '\\(y(t)\\) tanktaki tuz (gram). Sol tarafa ne yazılır?', o: [['\\(\\frac{y}{100}\\)', 'Bu derişim: bir litredeki tuz. Değişim hızı değil.'], ['\\(\\frac{dy}{dt}\\)']], d: 1, n: 'Değişim türevdir. Birimi gram/dakika. Sağ taraftaki her terim de gram/dakika olmalı.', m: '\\frac{dy}{dt}=\\text{giren}-\\text{çıkan}' },
-        { s: 'Dakikada kaç gram tuz giriyor?', o: [['\\(2+3\\)', 'Litre/dakika ile gram/litre toplanmaz, birimleri farklı.'], ['\\(3\\)', 'Bu bir litredeki tuz. Dakikada 2 litre giriyor.'], ['\\(2\\cdot 3=6\\)']], d: 2, n: 'Debi çarpı derişim: litre/dakika çarpı gram/litre, gram/dakika verir.', m: '\\frac{dy}{dt}=6-\\text{çıkan}' },
-        { s: 'Dakikada kaç gram tuz çıkıyor?', o: [['\\(2\\cdot\\frac{y}{100}\\)'], ['\\(6\\)', 'Çıkan suyun derişimi girenle aynı değil. Tankın o andaki derişimidir.'], ['\\(2\\,y\\)', 'Bu, dakikada tankın iki katı tuz demek. Bir litrede \\(y\\) değil, \\(\\frac{y}{100}\\) gram var.']], d: 0, n: 'Çıkan su tankın karışımıdır: litresinde \\(\\frac{y}{100}\\) gram. Dakikada 2 litre çıkıyor.', m: '\\frac{dy}{dt}=6-\\frac{y}{50}' },
-        { s: 'Başlangıç koşulu nedir?', o: [['\\(y(0)=100\\)', '100 litre <b>suyun</b> hacmi, tuz değil.'], ['\\(y(0)=0\\)'], ['\\(y(0)=3\\)', '3, giren suyun derişimi.']], d: 1, n: 'Saf suda tuz yoktur.', m: '\\frac{dy}{dt}=6-\\frac{y}{50},\\quad y(0)=0' },
-      ],
-      z: 'Lineer. Denge: \\(6-\\frac{y}{50}=0\\), yani 300 gram. Çözüm: \\(y=300\\,(1-e^{-t/50})\\).',
     },
     {
       ad: 'Uzayan bitki (tuzak)',
@@ -5714,112 +5314,6 @@
     ciz();
   };
 
-  // ---------------------------------------------------------------- 5) karışım tankı
-  V.reg.karisim = function (host) {
-    const c = G.kart(host, 'Karışım tankı: giren eksi çıkan');
-    const S = { c: 2, r1: 3, r2: 3, y0: 0 };
-    const SON = 60;
-    let t = 15;
-    let saat = 0;
-    const bos = () => (S.r2 > S.r1 ? 100 / (S.r2 - S.r1) : Infinity);
-    const { sol, ac } = ikili(c);
-    const hal = () => {
-      const tt = Math.min(t, bos() - 1e-6);
-      const H = HES.hacim(S.r1, S.r2, tt);
-      const y = Math.max(0, HES.tuz(S.c, S.r1, S.r2, S.y0, tt));
-      return { H, y, d: y / H, gir: S.r1 * S.c, cik: (S.r2 * y) / H, bitti: t >= bos() };
-    };
-    const tank = G.sahne(sol, (W) => {
-      const h = hal();
-      const H = 236;
-      const w = Math.min(230, W * 0.5);
-      const x = (W - w) / 2;
-      const [ta, tb] = [52, 200];
-      const su = h.bitti ? 0 : Math.max(2, (h.H / 340) * (tb - ta));
-      const yS = tb - su;
-      const n = (v) => v.toFixed(1);
-      const kal = (g) => Math.min(15, 1.5 + g * 1.1).toFixed(1);
-      const gx = x + 26;
-      let o = `<rect class="k11-su" x="${n(x)}" y="${n(yS)}" width="${n(w)}" height="${n(su)}" opacity="${(0.12 + Math.min(1, h.d / 4) * 0.55).toFixed(2)}"/>`;
-      // tuz tanecikleri: sayısı tuz miktarıyla orantılı, yeri sabit
-      const ad = h.bitti ? 0 : Math.min(130, Math.round(h.y / 5));
-      for (let i = 0; i < ad; i++) {
-        const u = (i * 0.61803) % 1;
-        const v = (i * 0.75487 + 0.31) % 1;
-        o += `<circle class="k11-tz" cx="${n(x + 7 + u * (w - 14))}" cy="${n(yS + 5 + v * Math.max(0, su - 9))}" r="1.7"/>`;
-      }
-      o += `<path class="k11-kap" d="M${n(x)},${ta - 8}V${tb}H${n(x + w)}V${ta - 8}"/>`;
-      if (h.gir > 0) o += `<path class="k11-gir" stroke-width="${kal(h.gir)}" d="M${n(gx)},22V${n(Math.max(40, yS - 12))}"/><path class="k11-ucg" d="M${n(gx - 10)},${n(Math.max(40, yS - 12))}h20l-10,12z"/>`;
-      if (!h.bitti && h.cik > 0.005) o += `<path class="k11-cik" stroke-width="${kal(h.cik)}" d="M${n(x + w + 3)},188H${n(x + w + 30)}"/><path class="k11-ucc" d="M${n(x + w + 30)},178v20l12,-10z"/>`;
-      o += `<text class="gr-y ok" x="${n(gx + 18)}" y="20">giren tuz ${say(h.gir, 1)} g/dk</text>`;
-      o += `<text class="gr-y ayk" text-anchor="end" x="${n(Math.min(W - 4, x + w + 46))}" y="226">çıkan tuz ${say(h.bitti ? 0 : h.cik, 1)} g/dk</text>`;
-      o += `<text class="gr-y" text-anchor="middle" x="${n(x + w / 2 + 22)}" y="${n(Math.min(tb - 10, Math.max(ta + 18, yS - 10)))}">${h.bitti ? 'boş' : say(h.H, 0) + ' L'}</text>`;
-      return `<svg class="gr-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tank: ${say(h.H, 0)} litre su, ${say(h.y, 0)} gram tuz">${o}</svg>`;
-    });
-    sol.append(el('p', 'k11-alt', 'Tanktaki tuz (gram)'));
-    const graf = G.sahne(sol, (W) => {
-      const h = hal();
-      const son = Math.min(SON, bos() - 1e-4);
-      const f = (x) => HES.tuz(S.c, S.r1, S.r2, S.y0, x);
-      let en = 40;
-      for (let i = 0; i <= 60; i++) en = Math.max(en, f((son * i) / 60));
-      if (S.r1 === S.r2) en = Math.max(en, 100 * S.c);
-      en *= 1.12;
-      const D = G.duzlem({ W, H: Math.round(boy(W, 300) * 0.8), x: [-8, 62], y: [-en * 0.08, en], xad: 't', yad: 'y', xadim: 10, yadim: guzel(en) });
-      if (S.r1 === S.r2) D.cizgi([[0, 100 * S.c], [62, 100 * S.c]], 'ayk').yazi(62, 100 * S.c, `denge ${say(100 * S.c)} g`, 'ayk', -4, S.y0 > 100 * S.c ? 16 : S.c ? 16 : -8, 'end');
-      D.egri(f, 'ana', [0, son]).nokta(Math.min(t, son), h.bitti ? 0 : h.y, 'ok');
-      return D.svg('Zamana göre tuz miktarı');
-    });
-    const r2 = el('div', 'viz-row gr-sat');
-    sol.append(r2);
-    const oyn = G.dugme(r2, 'Oynat', () => (saat ? dur() : basla()), 'primary');
-    G.dugme(r2, 'Başa al', () => (dur(), (t = 0), kt.set(0), ciz()));
-    const r = el('div', 'gr-kaylar');
-    sol.append(r);
-    const kt = G.kaydir(r, 't =', { min: 0, max: SON, step: 0.5, val: t, yaz: (v) => say(v) + ' dk' }, (v) => (dur(), (t = v), ciz()));
-    const ayar = (a) => (v) => ((S[a] = v), ciz());
-    G.kaydir(r, 'Giren derişim c₁ =', { min: 0, max: 4, step: 0.5, val: S.c, yaz: (v) => say(v) + ' g/L' }, ayar('c'));
-    G.kaydir(r, 'Giren debi r₁ =', { min: 1, max: 5, val: S.r1, yaz: (v) => v + ' L/dk' }, ayar('r1'));
-    G.kaydir(r, 'Çıkan debi r₂ =', { min: 1, max: 5, val: S.r2, yaz: (v) => v + ' L/dk' }, ayar('r2'));
-    G.kaydir(r, 'Baştaki tuz y₀ =', { min: 0, max: 400, step: 20, val: S.y0, yaz: (v) => v + ' g' }, ayar('y0'));
-    function dur() {
-      clearInterval(saat);
-      saat = 0;
-      oyn.textContent = 'Oynat';
-    }
-    function basla() {
-      const az = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (t >= SON) t = 0;
-      oyn.textContent = 'Duraklat';
-      saat = setInterval(() => {
-        t = Math.min(SON, t + (az ? 10 : 0.5));
-        kt.set(t);
-        if (t >= SON || !host.isConnected) dur();
-        ciz(true);
-      }, az ? 900 : 90);
-    }
-    function ciz(oto) {
-      tank();
-      graf();
-      ac.setAttribute('aria-live', oto && saat ? 'off' : 'polite');
-      const h = hal();
-      const es = S.r1 === S.r2;
-      const V1 = es ? '100' : `100${S.r1 > S.r2 ? '+' : '-'}${Math.abs(S.r1 - S.r2) === 1 ? '' : Math.abs(S.r1 - S.r2)}t`;
-      const net = h.gir - h.cik;
-      let m = `<p>Model:</p>${matd(`\\frac{dy}{dt}=${S.r1}\\cdot${tn(S.c)}-${S.r2}\\cdot\\frac{y}{${V1}}`)}`;
-      if (h.bitti) m += `<p class="gr-hukum kotu">Tank boşaldı</p><p>Dakikada ${S.r2 - S.r1} litre eksiliyor, 100 litre ${say(bos(), 1)} dakikada bitti. Model bu andan sonra geçmez, çünkü ${mat('V=0')} paydaya gelir.</p>`;
-      else {
-        m += `<p>${mat(`t=${tn(t)}`)} dk: tankta <b>${say(h.y, 1)} g</b> tuz, <b>${say(h.H, 0)} L</b> su var. Derişim ${mat(`\\frac yV\\approx${tn(h.d)}`)} g/L.</p>`;
-        m += `<p class="gr-hukum ${Math.abs(net) < 0.05 ? 'ara' : net > 0 ? 'ok' : 'kotu'}">${Math.abs(net) < 0.05 ? 'Dengede: giren = çıkan' : net > 0 ? 'Tuz artıyor' : 'Tuz azalıyor'}</p>`;
-        m += `<p>Giren ${say(h.gir, 1)}, çıkan ${say(h.cik, 1)}, net ${mat(`${tn(net, 1)}`)} g/dk. ${net > 0.05 ? 'Tuz arttıkça çıkan suyun derişimi de artar. Kırmızı ok kalınlaşır, artış yavaşlar.' : net < -0.05 ? 'Tankın derişimi yüksek olduğu için çıkan tuz girenden çok.' : ''}</p>`;
-      }
-      m += es
-        ? `<p class="gr-not">Debiler eşit, hacim sabit: denklem ${mat('y^{\\prime}=a-b\\,y')} kalıbında. Denge, tankın giren suyla aynı derişime gelmesidir: ${mat(`100\\cdot${tn(S.c)}=${tn(100 * S.c)}`)} g. ${mat('y_0')} dengeyi değiştirmez.</p>`
-        : `<p class="gr-not">Debiler farklı, hacim ${mat(`V=${V1}`)}. ${mat('y')}’nin katsayısı artık ${mat('t')}’ye bağlı. Denklem yine lineer, ama ayrılmaz${S.c === 0 ? ' (burada ' + mat('c_1=0') + ' olduğu için ayrılır da)' : ''}.</p>`;
-      ac.innerHTML = m;
-    }
-    ciz();
-  };
 })();
 
 /* Konu 12 arayüzleri: dikAile, yorungeOynat, egikAci, kutupPsi, adimSec
@@ -5936,7 +5430,7 @@
     f23: { ad: 'y = c·tan x  (2023 finali)', a: 'y=c\\tan x', m: '\\frac{y}{\\sin x\\cos x}', g: '-\\frac{\\sin x\\cos x}{y}', s: 'y^2+\\sin^2x=C', yon: (x, y) => [sin(x) * cos(x), y], kut: kare, tekil: [[0, 0], [PI / 2, 0], [-PI / 2, 0]], p: [0.8, 1], C: (x, y) => y * y + sin(x) ** 2, not: 'Küçük C için kapalı eğriler, C > 1 için dalgalı çizgiler.' },
     f18: { ad: 'x² + 2y² − y = c  (2018 finali)', a: 'x^2+2y^2-y=c', m: '-\\frac{2x}{4y-1}', g: '\\frac{4y-1}{2x}', s: '4y-1=Cx^2', yon: (x, y) => [1 - 4 * y, 2 * x], kut: kare, tekil: [[0, 0.25]], p: [1, 1.4], C: (x, y) => (4 * y - 1) / (x * x), not: 'Bütün paraboller elipslerin merkezinden, (0; 1/4) noktasından geçiyor.' },
     v18: { ad: 'sin y = cx  (2018 vizesi)', a: '\\sin y=cx', m: '\\frac{\\tan y}{x}', g: '-\\frac{x}{\\tan y}', s: '\\frac{x^2}{2}=\\ln|\\cos y|+C', yon: (x, y) => [x * cos(y), sin(y)], kut: kare, tekil: [[0, 0]], p: [1.2, 0.8], C: (x, y) => (x * x) / 2 - log(abs(cos(y))), not: 'y = ±π/2 doğruları da dik yörüngedir: aile orada düşey.' },
-    y15: { ad: 'y = x² − cx  (2015 yaz okulu)', a: 'y=x^2-cx', m: '\\frac{x^2+y}{x}', g: '-\\frac{x}{x^2+y}', s: 'x^2=\\frac12-y+Ce^{-2y}', yon: (x, y) => [x, x * x + y], kut: kare, tekil: [[0, 0]], p: [1.3, 0.7], C: (x, y) => (x * x + y - 0.5) * exp(2 * y), not: 'Dönüşümden sonra x(y) için Bernoulli denklemi çıkıyor.' },
+    y15: { ad: 'y = x² − cx  (2015 yaz okulu)', a: 'y=x^2-cx', m: '\\frac{x^2+y}{x}', g: '-\\frac{x}{x^2+y}', s: 'x^2=\\frac12-y+Ce^{-2y}', yon: (x, y) => [x, x * x + y], kut: kare, tekil: [[0, 0]], p: [1.3, 0.7], C: (x, y) => (x * x + y - 0.5) * exp(2 * y), not: 'Dönüşümden sonraki denklem integral çarpanı istiyor.' },
     o3: { ad: 'y² − x² = cx  (Örnek Sorular 3)', a: 'y^2-x^2=cx', m: '\\frac{x^2+y^2}{2xy}', g: '-\\frac{2xy}{x^2+y^2}', s: '3x^2y+y^3=C', yon: (x, y) => [2 * x * y, x * x + y * y], kut: kare, tekil: [[0, 0]], p: [1, 1.2], C: (x, y) => 3 * x * x * y + y ** 3, not: 'Eksenlerde (y = 0 ve x = 0) aile düşey, dik yörünge yatay.' },
     vk: { ad: 'x² − xy + y² = c²  (Karışık Sorular)', a: 'x^2-xy+y^2=c^2', m: '\\frac{y-2x}{2y-x}', g: '\\frac{x-2y}{y-2x}', s: '\\frac{y-x}{(y+x)^3}=C', yon: (x, y) => [2 * y - x, y - 2 * x], kut: kare, tekil: [[0, 0]], p: [1.5, 0.5], C: (x, y) => (y - x) / (y + x) ** 3, not: 'y = x ve y = −x elipslerin eksenleri, ikisi de dik yörünge.' },
   };
@@ -6082,9 +5576,9 @@
       ["y'=1-ce^{-x}", 'Sabit duruyor.', 'türev al', 1],
       ["y'=1-(y-x+1)\\ \\Rightarrow\\ @f{y'=x-y}@", 'Aileden \\(ce^{-x}=y-x+1\\). Parantezin önündeki eksiye dikkat.', 'sabiti yok et', 1],
       ["@g{y'=\\frac{1}{y-x}}@", '\\(-\\frac{1}{x-y}=\\frac{1}{y-x}\\).', 'dönüştür', 2],
-      ['\\frac{dx}{dy}+x=y', 'Ayrılmıyor, homojen değil. Tersi alınınca \\(x(y)\\) için <b>lineer</b>.', 'tersini al', 2],
-      ['\\frac{d}{dy}\\big(x\\,e^{y}\\big)=y\\,e^{y}', 'İntegral çarpanı \\(\\mu=e^{y}\\) ile çarpıldı.', 'çarpan', 2],
-      ['x\\,e^{y}=y\\,e^{y}-e^{y}+C', 'Sağda kısmi integral.', 'integral', 2],
+      ['dx+(x-y)\\,dy=0,\\quad\\frac{M_y-N_x}{-M}=1', 'Ayrılmıyor, homojen değil, tam da değil. Bölüm sabit: çarpan \\(\\mu=e^{y}\\).', 'çarpanı bul', 2],
+      ['e^{y}\\,dx+(x-y)\\,e^{y}\\,dy=0', 'İki türev de \\(e^{y}\\), artık <b>tam</b>.', 'çarp', 2],
+      ['x\\,e^{y}-y\\,e^{y}+e^{y}=C', '\\(F=x\\,e^{y}+h(y)\\), \\(h\'=-y\\,e^{y}\\), kısmi integral.', 'F = C', 2],
       ['x=y-1+Ce^{-y}', '\\(e^y\\) ile bölündü. Ailenin \\(y=x\\) aynasındaki görüntüsü.', 'düzenle', 3],
     ] },
     { ad: 'x² + y² = c², 45° (2015 finali, 2023 vizesi)', k: 'cember', a: PI / 4, L: [
@@ -6361,16 +5855,16 @@
 
   // ---------------------------------------------------------------- 5) iki kararı ver
   // s: [tex, 'dogru' | açıklama]; tur: doğru tür; ok: kabul edilen öteki türler ve notu
-  const TUR = [['ayr', 'Ayrılabilir'], ['hom', 'Homojen (y = vx)'], ['lin', "x'e göre lineer"], ['ber', "x'e göre Bernoulli"]];
+  const TUR = [['ayr', 'Ayrılabilir'], ['hom', 'Homojen (y = vx)'], ['car', 'İntegral çarpanı']];
   const IS = 'Yalnız işaret değişmiş. Tersini de almak gerekir.';
   const TE = 'Yalnız tersi alınmış. İşaret de değişmeli: çarpım \\(+1\\) değil \\(-1\\) olmalı.';
   const AS = [
     { a: 'y=c\\frac{e^x}{x}', k: '2025–2026 finali', m: "y'=\\frac{y(x-1)}{x}", s: [["y'=\\frac{x}{y(x-1)}", TE], ["y'=-\\frac{x}{y(x-1)}", 0], ["y'=-\\frac{y(x-1)}{x}", IS]], tur: 'ayr', nt: '\\(y\\,dy=-\\frac{x}{x-1}\\,dx\\).', son: '\\frac{y^2}{2}+x+\\ln|x-1|=C' },
     { a: 'cy^2=x^2-1', k: '2025 bahar finali', m: "y'=\\frac{xy}{x^2-1}", s: [["y'=-\\frac{x^2-1}{xy}", 0], ["y'=-\\frac{xy}{x^2-1}", IS], ["y'=\\frac{x^2-1}{xy}", TE]], tur: 'ayr', nt: '\\(y\\,dy=-\\left(x-\\frac1x\\right)dx\\).', son: 'x^2+y^2-2\\ln|x|=C' },
-    { a: 'y=x-1+ce^{-x}', k: '12.01.2024 finali', m: "y'=x-y", s: [["y'=y-x", IS], ["y'=\\frac{1}{x-y}", TE], ["y'=\\frac{1}{y-x}", 0]], tur: 'lin', nt: 'Ayrılmaz. Tersini al: \\(\\frac{dx}{dy}=y-x\\), yani \\(\\frac{dx}{dy}+x=y\\).', son: 'x=y-1+Ce^{-y}' },
+    { a: 'y=x-1+ce^{-x}', k: '12.01.2024 finali', m: "y'=x-y", s: [["y'=y-x", IS], ["y'=\\frac{1}{x-y}", TE], ["y'=\\frac{1}{y-x}", 0]], tur: 'car', nt: 'Ayrılmaz, homojen değil. \\(dx+(x-y)\\,dy=0\\), \\(\\frac{M_y-N_x}{-M}=1\\), çarpan \\(\\mu=e^{y}\\).', son: 'x=y-1+Ce^{-y}' },
     { a: 'x^2+2y^2-y=c', k: '2018 finali', m: "y'=-\\frac{2x}{4y-1}", s: [["y'=\\frac{2x}{4y-1}", IS], ["y'=\\frac{4y-1}{2x}", 0], ["y'=-\\frac{4y-1}{2x}", TE]], tur: 'ayr', nt: '\\(\\frac{dy}{4y-1}=\\frac{dx}{2x}\\).', son: '4y-1=Cx^2' },
     { a: 'x^2+y^2=c^2,\\ \\ \\alpha=45^\\circ', k: '2015 finali', m: 'm_f=-\\frac{x}{y}', egik: 1, s: [["y'=\\frac{y}{x}", 'Bu dik yörünge. Açı \\(45^\\circ\\), eğik yörünge formülü gerekir.'], ["y'=\\frac{x+y}{x-y}", 'Formülde artı ile eksi yer değiştirmiş: bu \\(-45^\\circ\\) içindir. Doğrusu üstte \\(m_f+1\\), altta \\(1-m_f\\).'], ["y'=\\frac{y-x}{y+x}", 0]], tur: 'hom', nt: 'Bütün terimler birinci dereceden.', son: '\\ln(x^2+y^2)+2\\arctan\\frac yx=C' },
-    { a: 'y=x^2-cx', k: '2015 yaz okulu vizesi', m: "y'=\\frac{x^2+y}{x}", s: [["y'=-\\frac{x}{x^2+y}", 0], ["y'=-\\frac{x^2+y}{x}", IS], ["y'=\\frac{x}{x^2+y}", TE]], tur: 'ber', nt: '\\(x^2\\) ikinci, \\(y\\) birinci dereceden: homojen değil. Tersini al: \\(\\frac{dx}{dy}+x=-y\\,x^{-1}\\).', son: 'x^2=\\frac12-y+Ce^{-2y}' },
+    { a: 'y=x^2-cx', k: '2015 yaz okulu vizesi', m: "y'=\\frac{x^2+y}{x}", s: [["y'=-\\frac{x}{x^2+y}", 0], ["y'=-\\frac{x^2+y}{x}", IS], ["y'=\\frac{x}{x^2+y}", TE]], tur: 'car', nt: '\\(x^2\\) ikinci, \\(y\\) birinci dereceden: homojen değil. \\(x\\,dx+(x^2+y)\\,dy=0\\), \\(\\frac{M_y-N_x}{-M}=2\\), çarpan \\(\\mu=e^{2y}\\).', son: 'x^2=\\frac12-y+Ce^{-2y}' },
     { a: 'r=c(1+\\cos\\theta)', k: 'ders notu', m: "r'=-\\frac{r\\sin\\theta}{1+\\cos\\theta}", kutup: 1, s: [["r'=\\frac{1+\\cos\\theta}{r\\sin\\theta}", 'Bu \\(-\\frac{1}{r\'}\\) dönüşümü. Kutupsalda \\(r\'\\) eğim değildir, \\(-\\frac{r^2}{r\'}\\) kullanılır.'], ["r'=\\frac{r(1+\\cos\\theta)}{\\sin\\theta}", 0], ["r'=\\frac{r\\sin\\theta}{1+\\cos\\theta}", IS]], tur: 'ayr', nt: '\\(\\frac{dr}{r}=\\frac{1+\\cos\\theta}{\\sin\\theta}\\,d\\theta\\).', son: 'r=C(1-\\cos\\theta)' },
     { a: 'x^2-xy+y^2=c^2', k: 'Karışık Sorular', m: "y'=\\frac{y-2x}{2y-x}", s: [["y'=\\frac{2y-x}{y-2x}", TE], ["y'=\\frac{x-2y}{y-2x}", 0], ["y'=\\frac{2x-y}{2y-x}", IS]], tur: 'hom', nt: 'Bütün terimler birinci dereceden, ayrılmıyor.', son: '\\frac{y-x}{(y+x)^3}=C' },
   ];
@@ -6764,31 +6258,27 @@
   };
 
   // ---------------------------------------------------------------- 4) hangi yol
-  const YOL = ["Çarpanlarına ayır ya da p'yi çek", "y = f(x, p), x'e göre türev", "x = f(y, p), y'ye göre türev", 'Konu 14: Clairaut ya da Lagrange'];
+  const YOL = ["Çarpanlarına ayır ya da p'yi çek", "y = f(x, p), x'e göre türev", 'Konu 14: Clairaut'];
   // c: her yol için [2 en iyi | 1 olur | 0 olmaz, gerekçe]; h: ilk hamle seçenekleri, ilki doğru; hn: neden
   const YS = [
-    { d: '(y\')^2-(2x+\\sin x)y\'+2x\\sin x=0', c: [[2, 'Toplam ve çarpım kalıbı: \\(2x+\\sin x\\) ile \\(2x\\sin x\\). \\(\\Delta=(2x-\\sin x)^2\\) tam kare.'], [0, 'Denklemde \\(y\\) hiç yok, yalnız bırakılamaz.'], [0, '\\(x\\) hem dışarıda hem sinüsün içinde, çekilemez.'], [0, 'Clairaut ve Lagrange için \\(y\\) gerekir, burada \\(y\\) yok.']],
+    { d: '(y\')^2-(2x+\\sin x)y\'+2x\\sin x=0', c: [[2, 'Toplam ve çarpım kalıbı: \\(2x+\\sin x\\) ile \\(2x\\sin x\\). \\(\\Delta=(2x-\\sin x)^2\\) tam kare.'], [0, 'Denklemde \\(y\\) hiç yok, yalnız bırakılamaz.'], [0, 'Clairaut için \\(y\\) gerekir, burada \\(y\\) yok.']],
       h: ['(p-2x)(p-\\sin x)=0', '(p+2x)(p+\\sin x)=0', '(p-2x)(p+\\sin x)=0'], hn: 'Orta terim eksi, son terim artı: iki işaret de eksi.' },
-    { d: "x(y')^2-2yy'+x=0", c: [[0, '\\(\\Delta=4(y^2-x^2)\\) tam kare değil. Kök formülü uzun bir integrale götürür.'], [2, '\\(y\\) yalnız bir terimde ve birinci kuvvette.'], [1, '\\(x(p^2+1)=2yp\\) olduğundan \\(x\\) de yalnız kalır. Ama bölümün türevi daha uzundur.'], [1, '\\(y=x\\cdot\\frac{p^2+1}{2p}\\), Lagrange kalıbına uyar (\\(\\psi=0\\)). Yapılacak iş yine türev almaktır.']],
+    { d: "x(y')^2-2yy'+x=0", c: [[0, '\\(\\Delta=4(y^2-x^2)\\) tam kare değil. Kök formülü uzun bir integrale götürür.'], [2, '\\(y\\) yalnız bir terimde ve birinci kuvvette.'], [0, '\\(y=x\\cdot\\frac{p^2+1}{2p}\\): \\(x\\)\'in katsayısı tam \\(p\\) değil, Clairaut değil.']],
       h: ['y=\\frac{xp}{2}+\\frac{x}{2p}', 'y=\\frac{xp}{2}-\\frac{x}{2p}', '(p-x)(p-y)=0'], hn: '\\(2yp=xp^2+x\\), iki tarafı \\(2p\\)\'ye böl.' },
-    { d: "(y')^3-2(y')^2+3y'-6=0", c: [[2, 'Gruplama: \\(p^2(p-2)+3(p-2)\\).'], [0, '\\(y\\) yok.'], [0, '\\(x\\) yok.'], [0, '\\(y\\) yok, bu kalıplara uymaz.']],
+    { d: "(y')^3-2(y')^2+3y'-6=0", c: [[2, 'Gruplama: \\(p^2(p-2)+3(p-2)\\).'], [0, '\\(y\\) yok.'], [0, '\\(y\\) yok, bu kalıba uymaz.']],
       h: ['(p-2)(p^2+3)=0', '(p+2)(p^2-3)=0', '(p-2)(p^2-3)=0'], hn: '\\(p^2+3\\) reel kök vermez, atılır. Tek aile kalır: \\(y=2x+C\\).' },
-    { d: "\\tfrac12(y')^2+2xy'-y+x^2=0", c: [[0, '\\(\\Delta=2x^2+2y\\) tam kare değil.'], [2, '\\(y\\) tek terimde, katsayısı \\(-1\\). Hemen yalnız kalır.'], [0, '\\(x\\) hem \\(2xp\\) hem \\(x^2\\) teriminde.'], [0, '\\(x^2\\) terimi bu kalıpları bozar: \\(y\\), \\(x\\)\'e göre birinci dereceden olmalıydı.']],
+    { d: "\\tfrac12(y')^2+2xy'-y+x^2=0", c: [[0, '\\(\\Delta=2x^2+2y\\) tam kare değil.'], [2, '\\(y\\) tek terimde, katsayısı \\(-1\\). Hemen yalnız kalır.'], [0, '\\(x^2\\) terimi bu kalıbı bozar: \\(y\\), \\(x\\)\'e göre birinci dereceden olmalıydı.']],
       h: ['y=\\frac{p^2}{2}+2xp+x^2', 'y=\\frac{p^2}{2}+2xp-x^2', 'p=-2x'], hn: '\\(-y\\) karşıya geçince artı olur, ötekilerin işareti değişmez.' },
-    { d: "y=xy'+(y')^2", c: [[0, '\\(\\Delta=x^2+4y\\) tam kare değil.'], [1, 'Olur, zaten Clairaut da böyle çözülür: \\(x\\)\'e göre türev al.'], [1, '\\(x=\\frac yp-p\\) yazılabilir ama gereksiz uzar.'], [2, '\\(y=xp+g(p)\\), \\(g(p)=p^2\\): tam Clairaut kalıbı.']],
+    { d: "y=xy'+(y')^2", c: [[0, '\\(\\Delta=x^2+4y\\) tam kare değil.'], [1, 'Olur, zaten Clairaut da böyle çözülür: \\(x\\)\'e göre türev al.'], [2, '\\(y=xp+g(p)\\), \\(g(p)=p^2\\): tam Clairaut kalıbı.']],
       h: ['p=p+x\\,p\'+2p\\,p\'', 'p=x\\,p\'+2p\\,p\'', 'p=p+x+2p'], hn: '\\((xp)\'=p+x\\,p\'\\) ve \\((p^2)\'=2p\\,p\'\\). \\(p\\)\'ler sadeleşir.' },
-    { d: "6(y')^2+(2\\sin x-15y)y'-5y\\sin x=0", c: [[2, '\\(2p(3p+\\sin x)-5y(3p+\\sin x)\\): gruplanıyor.'], [1, '\\(y\\) çekilebilir ama gereksiz: sadeleşince \\(y=\\frac{2p}{5}\\) çıkar, yani zaten bir çarpandır.'], [0, '\\(x\\) sinüsün içinde.'], [0, '\\(\\sin x\\) bu kalıplara uymaz.']],
+    { d: "6(y')^2+(2\\sin x-15y)y'-5y\\sin x=0", c: [[2, '\\(2p(3p+\\sin x)-5y(3p+\\sin x)\\): gruplanıyor.'], [1, '\\(y\\) çekilebilir ama gereksiz: sadeleşince \\(y=\\frac{2p}{5}\\) çıkar, yani zaten bir çarpandır.'], [0, '\\(\\sin x\\) bu kalıba uymaz.']],
       h: ['(3p+\\sin x)(2p-5y)=0', '(3p-\\sin x)(2p+5y)=0', '(2p+\\sin x)(3p-5y)=0'], hn: 'Orta terimi denetle: \\(-15yp+2p\\sin x\\).' },
-    { d: "y(y')^2-2xy'+y=0", c: [[0, '\\(\\Delta=4(x^2-y^2)\\) tam kare değil.'], [1, '\\(y=\\frac{2xp}{1+p^2}\\) olur, ama kesrin türevi uzundur.'], [2, '\\(x\\) yalnız bir terimde.'], [1, '\\(y=x\\cdot\\frac{2p}{1+p^2}\\), Lagrange kalıbına uyar. \\(x\\)\'i çekmek daha kısa.']],
-      h: ['x=\\frac{yp}{2}+\\frac{y}{2p},\\quad\\frac{dx}{dy}=\\frac1p', 'x=\\frac{yp}{2}+\\frac{y}{2p},\\quad\\frac{dx}{dy}=p', '(yp-x)^2=0'], hn: 'Türev \\(y\\)\'ye göre alınır ve \\(\\frac{dx}{dy}\\), \\(\\frac{dy}{dx}\\)\'in tersidir.' },
-    { d: "(y')^2-xy=0", c: [[2, '\\(p=\\pm\\sqrt x\\sqrt y\\) hemen yalnız kalıyor ve ayrılabiliyor.'], [1, '\\(y=\\frac{p^2}{x}\\) yazılabilir ama yol uzar.'], [1, '\\(x=\\frac{p^2}{y}\\) yazılabilir ama yol uzar.'], [0, '\\(y=\\frac{p^2}{x}\\) içinde \\(x\\) paydada, kalıba uymaz.']],
+    { d: "(y')^2-xy=0", c: [[2, '\\(p=\\pm\\sqrt x\\sqrt y\\) hemen yalnız kalıyor ve ayrılabiliyor.'], [1, '\\(y=\\frac{p^2}{x}\\) yazılabilir ama yol uzar.'], [0, '\\(y=\\frac{p^2}{x}\\) içinde \\(x\\) paydada, kalıba uymaz.']],
       h: ['\\frac{dy}{\\sqrt y}=\\pm\\sqrt x\\,dx,\\ \\text{ayrıca } y=0', '\\frac{dy}{\\sqrt y}=\\sqrt x\\,dx', '(p-x)(p-y)=0'], hn: '\\(\\pm\\) iki aileyi, \\(y=0\\) ise bölerken kaybolan çözümü verir.' },
-    { d: "y=(y')^2+2y'", c: [[1, '\\(p=-1\\pm\\sqrt{1+y}\\) çekilip ayrılabilir. İntegrali daha uzundur.'], [2, '\\(y\\) zaten yalnız, \\(x\\) yok. Sonuç parametrik çıkar.'], [0, '\\(x\\) yok.'], [1, 'Lagrange kalıbının \\(\\varphi=0\\) hâli sayılabilir. Yine türev alınır.']],
+    { d: "y=(y')^2+2y'", c: [[1, '\\(p=-1\\pm\\sqrt{1+y}\\) çekilip ayrılabilir. İntegrali daha uzundur.'], [2, '\\(y\\) zaten yalnız, \\(x\\) yok. Sonuç parametrik çıkar.'], [0, 'Clairaut kalıbındaki \\(xp\\) terimi yok.']],
       h: ['p=(2p+2)\\frac{dp}{dx}', 'y=\\frac{p^3}{3}+p^2', 'p=2p+2'], hn: 'Solda \\(\\frac{dy}{dx}=p\\), sağda zincir kuralı. \\(p\\)\'ye göre integral alınmaz.' },
-    { d: "(y')^2-y^2+2e^xy-e^{2x}=0", c: [[2, '\\(p^2-(y-e^x)^2\\): gizli tam kare, sonra iki kare farkı.'], [0, '\\(y\\) hem \\(y^2\\) hem \\(2e^xy\\) teriminde.'], [0, '\\(x\\) üslerin içinde.'], [0, '\\(e^x\\) ve \\(y^2\\) kalıbı bozar.']],
+    { d: "(y')^2-y^2+2e^xy-e^{2x}=0", c: [[2, '\\(p^2-(y-e^x)^2\\): gizli tam kare, sonra iki kare farkı.'], [0, '\\(y\\) hem \\(y^2\\) hem \\(2e^xy\\) teriminde.'], [0, '\\(e^x\\) ve \\(y^2\\) kalıbı bozar.']],
       h: ['(p-y+e^x)(p+y-e^x)=0', '(p-y-e^x)(p+y+e^x)=0', '(p-y+e^x)(p-y-e^x)=0'], hn: '\\(a=p\\), \\(b=y-e^x\\). Eksi, parantezdeki iki terimi de çevirir.' },
-    { d: "y=2xy'+(y')^2", c: [[0, '\\(\\Delta=4x^2+4y\\) tam kare değil.'], [1, 'Olur, Lagrange da \\(x\\)\'e göre türev alarak çözülür.'], [1, '\\(x=\\frac{y}{2p}-\\frac p2\\) yazılabilir ama yol uzar.'], [2, '\\(y=x\\,\\varphi(p)+\\psi(p)\\), \\(\\varphi=2p\\): Lagrange. \\(xp\\) değil \\(2xp\\) olduğu için Clairaut değil.']],
-      h: ["p=2p+2x\\,p'+2p\\,p'", "p=2+2x\\,p'+2p\\,p'", "p=2p+2x\\,p'"], hn: '\\((2xp)\'=2p+2x\\,p\'\\). \\(p\\)\'ler sadeleşmez.' },
   ];
   V.reg.yolSec = function (host) {
     const c = G.kart(host, 'Hangi yol, ilk hamle ne?');
@@ -6812,7 +6302,7 @@
         ust.textContent = 'Bitti';
         soru.textContent = '';
         den.innerHTML = `${puan} / ${2 * YS.length}`;
-        ac.innerHTML = `<p class="gr-hukum ${puan >= 18 ? 'ok' : 'ara'}">${puan >= 18 ? 'Yolu ve ilk hamleyi tanıyorsun.' : 'Karar şemasına dön, takıldığın denklemleri kâğıtta yeniden dene.'}</p>`;
+        ac.innerHTML = `<p class="gr-hukum ${puan >= 14 ? 'ok' : 'ara'}">${puan >= 14 ? 'Yolu ve ilk hamleyi tanıyorsun.' : 'Karar şemasına dön, takıldığın denklemleri kâğıtta yeniden dene.'}</p>`;
         const b = G.dugme(alt, 'Yeniden başla', () => {
           n = as = puan = 0;
           ver = null;
@@ -6836,7 +6326,7 @@
         b.disabled = ver !== null;
       });
       if (ver === null) {
-        ac.innerHTML = as ? '<p class="gr-not">Kâğıda yaz, sonra seç.</p>' : `<p class="gr-not">Önce kendine sor: ${mat('\\Delta')} tam kare mi? ${mat('y')} kaç terimde? ${mat('x')} kaç terimde?</p>`;
+        ac.innerHTML = as ? '<p class="gr-not">Kâğıda yaz, sonra seç.</p>' : `<p class="gr-not">Önce kendine sor: ${mat('\\Delta')} tam kare mi? ${mat('y')} kaç terimde?</p>`;
         if (odak) r.querySelector('button').focus({ preventScroll: true });
         return;
       }
@@ -6967,7 +6457,7 @@
   V.veri13 = { IE, ZA, YS, OC, CK, topla, carp }; // dogrula/konu13.py okur
 })();
 
-/* Konu 14 arayüzleri: turTani, dogruZarf, kesimKur, paramGez, clairautOynat */
+/* Konu 14 arayüzleri: turTani, dogruZarf, kesimKur, clairautOynat */
 (function () {
   'use strict';
   const V = window.BZV;
@@ -6995,20 +6485,19 @@
   const ornek = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(a + ((b - a) * i) / n));
 
   // ---------------------------------------------------------------- 1) tür tanıma
-  const TUR = [['c', 'Clairaut'], ['l', 'Lagrange'], ['h', 'İkisi de değil']];
+  const TUR = [['c', 'Clairaut'], ['h', 'Clairaut değil']];
   // s: 2. sorunun şıkları, ilki doğru. F, ac: doğrulama betiği için (denklem ve açılmış hâli)
   const TT = [
     { d: "(y')^3+y=xy'", y: 'y=xp-p^3', t: 'c', n: '\\(x\\)\'li tek terim \\(xp\\). Geri kalan \\(-p^3\\) yalnız \\(p\\) içeriyor.', q: '\\(f(p)\\) hangisi?', s: ['-p^3', 'p^3', 'xp-p^3'], sn: '\\(p^3\\) karşıya geçerken işaret değiştirdi. \\(xp\\) terimi \\(f\\)\'ye girmez.' },
-    { d: "2xy'-y=\\ln y'", y: 'y=2xp-\\ln p', t: 'l', n: '\\(x\\)\'in katsayısı \\(2p\\). Clairaut olması için tam \\(p\\) olmalıydı.', q: '\\(\\varphi\\) ve \\(\\psi\\) hangisi?', s: ['\\varphi=2p,\\ \\psi=-\\ln p', '\\varphi=2p,\\ \\psi=\\ln p', '\\varphi=p,\\ \\psi=-\\ln p'], sn: '\\(\\varphi\\), \\(x\\)\'in katsayısıdır. \\(\\ln p\\) karşıya eksi geçer.' },
     { d: "y=xy'+x^2", y: 'y=xp+x^2', t: 'h', n: '\\(xp\\) terimi tamam, ama ikinci terimde \\(x\\) var. \\(f\\) yalnız \\(p\\)\'ye bağlı olmalıydı.', q: 'Kalıbı bozan terim hangisi?', s: ['x^2', "xy'", 'y'], sn: 'Bu denklem \\(y\'\\)\'ye göre birinci dereceden, yani lineerdir: \\(y\'-\\frac1x\\,y=-x\\). Konu 7\'deki yolla çözülür.' },
     { d: "xy'-4\\sqrt{y'}-y=0", y: 'y=xp-4\\sqrt p', t: 'c', n: '\\(x\\)\'in katsayısı \\(p\\), geri kalan yalnız \\(p\\). Kök olması kalıbı bozmaz.', q: '\\(f(p)\\) hangisi?', s: ['-4\\sqrt p', '4\\sqrt p', '-4p'], sn: '\\(y\\) karşıya geçti, öteki terimlerin işareti aynı kaldı.' },
-    { d: "y=(x+1)(y')^2", y: 'y=xp^2+p^2', t: 'l', n: 'Parantezi aç: \\(x\\)\'in katsayısı \\(p^2\\). \\(p\\) değil, ama yalnız \\(p\\)\'ye bağlı.', q: '\\(\\varphi\\) ve \\(\\psi\\) hangisi?', s: ['\\varphi=p^2,\\ \\psi=p^2', '\\varphi=p,\\ \\psi=p^2', '\\varphi=p^2,\\ \\psi=1'], sn: '\\((x+1)p^2=x\\cdot p^2+p^2\\).' },
+    { d: "y=(x+1)(y')^2", y: 'y=xp^2+p^2', t: 'h', n: 'Parantezi aç: \\(x\\)\'in katsayısı \\(p^2\\). Clairaut olması için tam \\(p\\) olmalıydı.', q: '\\(x\\)\'in katsayısı hangisi?', s: ['p^2', 'p', '1'], sn: '\\((x+1)p^2=x\\cdot p^2+p^2\\).' },
     { d: "y'=\\sin(y-xy')", y: 'y=xp+\\arcsin p', t: 'c', n: 'Sinüsün tersi alınınca \\(y-xp=\\arcsin p\\) olur. Clairaut\'a dönüşür.', q: '\\(f(p)\\) hangisi?', s: ['\\arcsin p', '\\sin p', '-\\arcsin p'], sn: '\\(y-xp=f(p)\\) demektir. Eksi işareti yalnız \\(xp\\)\'nin önündeydi.' },
-    { d: "y=x^2y'+(y')^2", y: 'y=x^2p+p^2', t: 'h', n: '\\(x\\) birinci kuvvette değil: \\(x^2\\). İki kalıpta da \\(x\\) yalnız birinci kuvvettedir.', q: 'Kalıbı bozan terim hangisi?', s: ["x^2y'", "(y')^2", 'y'], sn: '\\((y\')^2\\) yalnız \\(p\\)\'ye bağlıdır, sorun çıkarmaz.' },
-    { d: "y=xy'+y(y')^2", y: 'y=x\\cdot\\frac{p}{1-p^2}', t: 'l', n: 'İki terimde \\(y\\) var. Önce yalnız bırak: \\(y(1-p^2)=xp\\). \\(x\\)\'in katsayısı \\(\\frac{p}{1-p^2}\\).', q: '\\(\\varphi\\) ve \\(\\psi\\) hangisi?', s: ['\\varphi=\\frac{p}{1-p^2},\\ \\psi=0', '\\varphi=p,\\ \\psi=yp^2', '\\varphi=\\frac{p}{1+p^2},\\ \\psi=0'], sn: '\\(\\psi\\) içinde \\(y\\) bulunamaz. \\(yp^2\\) sola geçtiği için paydada eksi var.' },
+    { d: "y=x^2y'+(y')^2", y: 'y=x^2p+p^2', t: 'h', n: '\\(x\\) birinci kuvvette değil: \\(x^2\\). Kalıpta \\(x\\) yalnız birinci kuvvettedir.', q: 'Kalıbı bozan terim hangisi?', s: ["x^2y'", "(y')^2", 'y'], sn: '\\((y\')^2\\) yalnız \\(p\\)\'ye bağlıdır, sorun çıkarmaz.' },
+    { d: "y=xy'+y(y')^2", y: 'y=x\\cdot\\frac{p}{1-p^2}', t: 'h', n: 'İki terimde \\(y\\) var. Önce yalnız bırak: \\(y(1-p^2)=xp\\). \\(x\\)\'in katsayısı \\(\\frac{p}{1-p^2}\\), tam \\(p\\) değil.', q: '\\(y\\) yalnız kalınca \\(x\\)\'in katsayısı hangisi?', s: ['\\frac{p}{1-p^2}', 'p', '\\frac{p}{1+p^2}'], sn: '\\(yp^2\\) sola geçtiği için paydada eksi var.' },
   ];
   V.reg.turTani = function (host) {
-    const c = G.kart(host, 'Clairaut mı, Lagrange mı?');
+    const c = G.kart(host, 'Clairaut mı, değil mi?');
     const ust = el('div', 'k14-say');
     const den = el('div', 'k14-den');
     const govde = el('div');
@@ -7071,11 +6560,11 @@
   const kare = (C) => tsay(C * C);
   const FP = [
     { ad: 'f(p) = p²  (Soru 14.1)', t: 'p^2', gt: '2p', f: (p) => p * p, g: (p) => 2 * p, pr: [-2.5, 2.5, 0.25], C: 1, x: [-5, 5], y: [-6, 4], z: [[-2.6, 2.6]], fc: (C) => '+' + kare(C), zt: 'y=-\\frac{x^2}{4}' },
-    { ad: 'f(p) = −p²  (Soru 14.15)', t: '-p^2', gt: '-2p', f: (p) => -p * p, g: (p) => -2 * p, pr: [-2.5, 2.5, 0.25], C: 1, x: [-5, 5], y: [-4, 6], z: [[-2.6, 2.6]], fc: (C) => (C ? '-' : '+') + kare(C), zt: 'y=\\frac{x^2}{4}' },
-    { ad: 'f(p) = −p³  (Soru 14.10)', t: '-p^3', gt: '-3p^2', f: (p) => -p * p * p, g: (p) => -3 * p * p, pr: [-1.5, 1.5, 0.125], C: 1, x: [-1.5, 6.5], y: [-5, 5], z: [[-1.5, 0], [0, 1.5]], fc: (C) => terim(-C * C * C) || '+0', zt: '27y^2=4x^3' },
-    { ad: 'f(p) = −4√p  (Soru 14.14)', t: '-4\\sqrt p', gt: '-\\frac{2}{\\sqrt p}', f: (p) => -4 * sqrt(p), g: (p) => -2 / sqrt(p), pr: [0, 6, 0.25], C: 1, x: [-1.5, 7], y: [-8, 2], z: [[0.07, 14]], fc: (C) => (C ? `-4\\sqrt{${tsay(C)}}` : '+0'), zt: 'y=-\\frac4x\\ (x>0)' },
+    { ad: 'f(p) = −p²  (Soru 14.14)', t: '-p^2', gt: '-2p', f: (p) => -p * p, g: (p) => -2 * p, pr: [-2.5, 2.5, 0.25], C: 1, x: [-5, 5], y: [-4, 6], z: [[-2.6, 2.6]], fc: (C) => (C ? '-' : '+') + kare(C), zt: 'y=\\frac{x^2}{4}' },
+    { ad: 'f(p) = −p³  (Soru 14.9)', t: '-p^3', gt: '-3p^2', f: (p) => -p * p * p, g: (p) => -3 * p * p, pr: [-1.5, 1.5, 0.125], C: 1, x: [-1.5, 6.5], y: [-5, 5], z: [[-1.5, 0], [0, 1.5]], fc: (C) => terim(-C * C * C) || '+0', zt: '27y^2=4x^3' },
+    { ad: 'f(p) = −4√p  (Soru 14.13)', t: '-4\\sqrt p', gt: '-\\frac{2}{\\sqrt p}', f: (p) => -4 * sqrt(p), g: (p) => -2 / sqrt(p), pr: [0, 6, 0.25], C: 1, x: [-1.5, 7], y: [-8, 2], z: [[0.07, 14]], fc: (C) => (C ? `-4\\sqrt{${tsay(C)}}` : '+0'), zt: 'y=-\\frac4x\\ (x>0)' },
     { ad: 'f(p) = −ln p  (Soru 14.3)', t: '-\\ln p', gt: '-\\frac1p', f: (p) => -log(p), g: (p) => -1 / p, pr: [0.125, 5, 0.125], C: 1, x: [-1.5, 6], y: [-3, 5], z: [[0.15, 60]], fc: (C) => `-\\ln ${C === 1 ? 1 : `\\left(${tsay(C)}\\right)`}`, zt: 'y=1+\\ln x' },
-    { ad: 'f(p) = sin p  (Soru 14.11)', t: '\\sin p', gt: '\\cos p', f: sin, g: cos, pr: [0, 3, 0.125], C: 1.5, x: [-1.8, 1.8], y: [-1.5, 4], z: [[0, PI]], fc: (C) => `+\\sin ${C === 0 ? 0 : `\\left(${tsay(C)}\\right)`}`, zt: 'y=x\\arccos(-x)+\\sqrt{1-x^2}' },
+    { ad: 'f(p) = sin p  (Soru 14.10)', t: '\\sin p', gt: '\\cos p', f: sin, g: cos, pr: [0, 3, 0.125], C: 1.5, x: [-1.8, 1.8], y: [-1.5, 4], z: [[0, PI]], fc: (C) => `+\\sin ${C === 0 ? 0 : `\\left(${tsay(C)}\\right)`}`, zt: 'y=x\\arccos(-x)+\\sqrt{1-x^2}' },
     { ad: 'f(p) = √(1+p²)  (Soru 14.4)', t: '\\sqrt{1+p^2}', gt: '\\frac{p}{\\sqrt{1+p^2}}', f: (p) => sqrt(1 + p * p), g: (p) => p / sqrt(1 + p * p), pr: [-4, 4, 0.25], C: 0.75, x: [-2.4, 2.4], y: [-0.8, 3], z: [[-60, 60]], fc: (C) => `+\\sqrt{${tsay(1 + C * C)}}`, zt: 'y=\\sqrt{1-x^2}' },
     { ad: "f(p) = 2p + 1  (f'' = 0, zarf yok)", t: '2p+1', gt: '2', f: (p) => 2 * p + 1, g: () => 2, pr: [-3, 3, 0.25], C: 1, x: [-6, 3], y: [-4, 6], z: [], fc: (C) => terim(2 * C + 1) || '+0', zt: '' },
   ];
@@ -7205,10 +6694,10 @@
 
   // ---------------------------------------------------------------- 3) teğetin kestiği yükseklikten f(p)
   const KE = [
-    { ad: 'y = −2x²  (Soru 14.17)', yt: '-2x^2', pt: '-4x', f: (x) => -2 * x * x, g: (x) => -4 * x, xr: [-1.5, 1.5, 0.125], x0: 1, X: [-2, 2], Y: [-5, 5], P: [-6.5, 6.5], B: [-1, 5], h: (p) => (p * p) / 8, ht: '\\frac{p^2}{8}', son: "y=xy'+\\frac{(y')^2}{8}" },
-    { ad: 'y = x²/4  (Soru 14.15)', yt: '\\frac{x^2}{4}', pt: '\\frac x2', f: (x) => (x * x) / 4, g: (x) => x / 2, xr: [-4, 4, 0.25], x0: 2, X: [-4.5, 4.5], Y: [-4.5, 4.5], P: [-2.3, 2.3], B: [-4.5, 1], h: (p) => -p * p, ht: '-p^2', son: "y=xy'-(y')^2" },
+    { ad: 'y = −2x²  (Soru 14.16)', yt: '-2x^2', pt: '-4x', f: (x) => -2 * x * x, g: (x) => -4 * x, xr: [-1.5, 1.5, 0.125], x0: 1, X: [-2, 2], Y: [-5, 5], P: [-6.5, 6.5], B: [-1, 5], h: (p) => (p * p) / 8, ht: '\\frac{p^2}{8}', son: "y=xy'+\\frac{(y')^2}{8}" },
+    { ad: 'y = x²/4  (Soru 14.14)', yt: '\\frac{x^2}{4}', pt: '\\frac x2', f: (x) => (x * x) / 4, g: (x) => x / 2, xr: [-4, 4, 0.25], x0: 2, X: [-4.5, 4.5], Y: [-4.5, 4.5], P: [-2.3, 2.3], B: [-4.5, 1], h: (p) => -p * p, ht: '-p^2', son: "y=xy'-(y')^2" },
     { ad: 'y = ln x  (Ek 3)', yt: '\\ln x', pt: '\\frac1x', f: log, g: (x) => 1 / x, xr: [0.25, 5, 0.125], x0: 1, X: [-0.8, 5.5], Y: [-3, 3], P: [-0.5, 4.5], B: [-3, 2], h: (p) => (p > 0 ? -1 - log(p) : NaN), ht: '-1-\\ln p', son: "y=xy'-1-\\ln y'" },
-    { ad: 'y = 1/x  (Ek 7)', yt: '\\frac1x', pt: '-\\frac{1}{x^2}', f: (x) => 1 / x, g: (x) => -1 / (x * x), xr: [0.5, 4, 0.125], x0: 1, X: [-0.6, 5], Y: [-0.8, 4.5], P: [-4.4, 0.5], B: [-0.6, 4.6], h: (p) => (p <= 0 ? 2 * sqrt(-p) : NaN), ht: '2\\sqrt{-p}', son: "y=xy'+2\\sqrt{-y'}" },
+    { ad: 'y = 1/x  (Ek 5)', yt: '\\frac1x', pt: '-\\frac{1}{x^2}', f: (x) => 1 / x, g: (x) => -1 / (x * x), xr: [0.5, 4, 0.125], x0: 1, X: [-0.6, 5], Y: [-0.8, 4.5], P: [-4.4, 0.5], B: [-0.6, 4.6], h: (p) => (p <= 0 ? 2 * sqrt(-p) : NaN), ht: '2\\sqrt{-p}', son: "y=xy'+2\\sqrt{-y'}" },
   ];
   V.reg.kesimKur = function (host) {
     const c = G.kart(host, 'Teğetlerden f(p) nasıl okunur?');
@@ -7291,91 +6780,11 @@
     ciz();
   };
 
-  // ---------------------------------------------------------------- 4) Lagrange: parametrik eğride gez
-  // X, Y: (p, C); dX: dx/dp; uc(C): sivri ucun p değeri
-  const LG = [
-    { ad: "y = 2xy' + (y')²  (metindeki örnek)", d: "y=2xy'+(y')^2", xt: '\\frac{C}{p^2}-\\frac{2p}{3}', yt: '\\frac{2C}{p}-\\frac{p^2}{3}', X: (p, C) => C / (p * p) - (2 * p) / 3, Y: (p, C) => (2 * C) / p - (p * p) / 3, dX: (p, C) => (-2 * C) / p ** 3 - 2 / 3, uc: (C) => Math.cbrt(-3 * C), pr: [-3, 3], F: (x, y, p) => 2 * x * p + p * p - y, sifir: 1, x: [-4, 6], y: [-4, 6] },
-    { ad: "2xy' − y = ln y'  (Soru 14.20)", d: "2xy'-y=\\ln y'", xt: '\\frac1p+\\frac{C}{p^2}', yt: '2+\\frac{2C}{p}-\\ln p', X: (p, C) => 1 / p + C / (p * p), Y: (p, C) => 2 + (2 * C) / p - log(p), dX: (p, C) => -1 / (p * p) - (2 * C) / p ** 3, uc: (C) => -2 * C, pr: [0, 5], F: (x, y, p) => 2 * x * p - log(p) - y, sifir: 0, x: [-3, 6], y: [-3, 6] },
-    { ad: "y = 2xy' − (y')²  (Ek 5)", d: "y=2xy'-(y')^2", xt: '\\frac{2p}{3}+\\frac{C}{p^2}', yt: '\\frac{p^2}{3}+\\frac{2C}{p}', X: (p, C) => (2 * p) / 3 + C / (p * p), Y: (p, C) => (p * p) / 3 + (2 * C) / p, dX: (p, C) => 2 / 3 - (2 * C) / p ** 3, uc: (C) => Math.cbrt(3 * C), pr: [-3, 3], F: (x, y, p) => 2 * x * p - p * p - y, sifir: 1, x: [-4, 6], y: [-4, 6] },
-  ];
-  V.reg.paramGez = function (host) {
-    const c = G.kart(host, 'Parametrik çözümde p ile gezin');
-    let q = LG[0];
-    let C = 1;
-    let p = 1;
-    acilir(c, 'Lagrange denklemi seç', LG.map((t) => t.ad), (n) => {
-      q = LG[n];
-      const i = kp.el.querySelector('input');
-      i.min = q.pr[0];
-      i.max = q.pr[1];
-      C = 1;
-      p = 1;
-      kC.set(C);
-      kp.set(p);
-      ciz();
-    });
-    const g = el('div', 'gr-iki');
-    const sol = el('div');
-    g.append(sol);
-    c.append(g);
-    const sahne = G.sahne(sol, (W) => {
-      const D = G.duzlem({ W, H: round(min(430, max(300, W * 0.88))), x: q.x, y: q.y });
-      const kol = (u, v) => D.cizgi(ornek(log(u), log(abs(v)), 400, (s) => exp(s)).map((t) => [q.X(t, C), q.Y(t, C)]).filter(([x, y]) => abs(x) < 60 && abs(y) < 60), 'ana');
-      const eksi = () => D.cizgi(ornek(log(0.05), log(9), 400, (s) => -exp(s)).map((t) => [q.X(t, C), q.Y(t, C)]).filter(([x, y]) => abs(x) < 60 && abs(y) < 60), 'iki');
-      if (q.sifir) D.cizgi([[q.x[0], 0], [q.x[1], 0]], 'ayk');
-      kol(0.02, 900);
-      if (q.pr[0] < 0) eksi();
-      if (p !== 0) {
-        const x = q.X(p, C);
-        const y = q.Y(p, C);
-        if (x >= q.x[0] && x <= q.x[1] && y >= q.y[0] && y <= q.y[1]) D.teget(x, y, p, '', 46).nokta(x, y, 'ok');
-      }
-      return D.svg(`${q.ad}: C = ${say(C)} eğrisi${p ? `, p = ${say(p)} noktası` : ''}`);
-    });
-    const ac = G.canli();
-    g.append(ac);
-    const r = el('div', 'gr-kaylar');
-    sol.append(r);
-    const kC = G.kaydir(r, 'C =', { min: -2, max: 2, step: 0.25, val: C }, (v) => ((C = v), ciz()));
-    const kp = G.kaydir(r, 'p =', { min: q.pr[0], max: q.pr[1], step: 0.05, val: p }, (v) => ((p = v), ciz()));
-    const r2 = el('div', 'viz-row gr-sat');
-    sol.append(r2);
-    const bu = G.dugme(r2, 'Sivri uca git', () => {
-      p = q.uc(C);
-      kp.set(p);
-      ciz();
-    }, 'primary-soft');
-    const ucVar = () => C !== 0 && q.uc(C) >= q.pr[0] && q.uc(C) <= q.pr[1] && (q.pr[0] < 0 || q.uc(C) > 0);
-    function ciz() {
-      sahne();
-      bu.disabled = !ucVar();
-      let h = `<p>${mat(q.d)} için</p>${matd(`x=${q.xt},\\quad y=${q.yt}`)}`;
-      if (p === 0)
-        h += q.sifir
-          ? `<p class="gr-hukum ara">${mat('p=0')}: payda sıfır</p><p>Formül bu değeri vermez. Denkleme ${mat('p=0')} koyarsan ${mat('y=0')} çıkar ve denklemi sağlar. Bölerken kaybolan çözüm budur, kesikli çizgi.</p>`
-          : `<p class="gr-hukum kotu">${mat('p=0')} alınamaz</p><p>${mat('\\ln0')} tanımsız. Bu yüzden ${mat('p-\\varphi(p)=-p=0')} kökünden aykırı çözüm gelmez.</p>`;
-      else {
-        const x = q.X(p, C);
-        const y = q.Y(p, C);
-        const d = q.dX(p, C);
-        h += `<p>${mat(`C=${tsay(C)}`)}, ${mat(`p=${tsay(p)}`)}:</p>${matd(`x${esit(x)},\\qquad y${esit(y)}`)}`;
-        const ic = x >= q.x[0] && x <= q.x[1] && y >= q.y[0] && y <= q.y[1];
-        if (!ic) h += '<p>Nokta çizim alanının dışında.</p>';
-        if (abs(d) < 1e-6) h += `<p class="gr-hukum ara">${mat('\\frac{dx}{dp}=0')}: sivri uç</p><p>${mat('p')} artarken nokta burada geri döner. Eğri sivrilir, ama teğetin eğimi yine ${mat('p')}'dir.</p>`;
-        else h += `<p>${mat(`\\frac{dy}{dx}=\\frac{dy/dp}{dx/dp}=p=${tsay(p)}`)}. Turuncu teğetin eğimi, kaydırıcıdaki sayının kendisi. ${p > 0 ? 'Eğri burada yükseliyor.' : 'Eğri burada alçalıyor.'}</p>`;
-        h += `<p class="gr-not">${mat('p')} değişince aynı eğri üzerinde yürürsün. ${mat('C')} değişince <b>başka</b> bir çözüm eğrisine geçersin.</p>`;
-      }
-      if (q.pr[0] < 0) h += `<p class="k14-kucuk">Yeşil kol ${mat('p>0')}, mor kol ${mat('p<0')}.</p>`;
-      ac.innerHTML = h;
-    }
-    ciz();
-  };
-
-  // ---------------------------------------------------------------- 5) çözüm oynatıcısı
+  // ---------------------------------------------------------------- 4) çözüm oynatıcısı
   // L satırı: [tex, neden, etiket, çizim düzeyi]. @a{..}@ türevli, @b{..}@ türevsiz çarpan. d: 0 boş, 1 genel, 2 aykırı da
   const ren = (s) => s.replace(/@a\{([^@]*?)\}@/g, '\\textcolor{orange}{$1}').replace(/@b\{([^@]*?)\}@/g, '\\textcolor{blue}{$1}');
   const OY = [
-    { ad: 'Soru 14.10: 2025–2026 finali', F: FP[2], cs: [-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25], x: [-1.5, 5.5], y: [-4, 4], L: [
+    { ad: 'Soru 14.9: 2025–2026 finali', F: FP[2], cs: [-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25], x: [-1.5, 5.5], y: [-4, 4], L: [
       ["(y')^3+y=xy'", 'Verilen denklem. \\(y\\) yalnız değil.', 'denklem', 0],
       ['y=xp-p^3', "\\(y'=p\\) yazıldı, \\(p^3\\) karşıya eksi geçti. Clairaut denklemi, \\(f(p)=-p^3\\).", 'düzenle', 0],
       ["p=p+x\\,p'-3p^2\\,p'", "\\(x\\)'e göre türev. Solda \\(y'=p\\), sağda çarpım ve zincir kuralı.", 'türev al', 0],
@@ -7385,7 +6794,7 @@
       ['y=3p^2\\cdot p-p^3=2p^3', '\\(x\\) yerine \\(3p^2\\) yazıldı. Kökle uğraşmaktan kurtulduk.', 'yerine yaz', 1],
       ['\\begin{aligned}x^3=27p^6,\\ y^2&=4p^6\\\\ \\Rightarrow\\ 27y^2&=4x^3\\end{aligned}', '\\(p^6\\) ortak, yok edildi. Aykırı çözüm.', 'p yok et', 2],
     ] },
-    { ad: 'Soru 14.11: 18.06.2025 finali, sinüs', F: FP[5], cs: [0, 0.4, 0.8, 1.2, 1.57, 2, 2.4, 2.8, 3.1], x: [-1.8, 1.8], y: [-1.5, 4], L: [
+    { ad: 'Soru 14.10: 18.06.2025 finali, sinüs', F: FP[5], cs: [0, 0.4, 0.8, 1.2, 1.57, 2, 2.4, 2.8, 3.1], x: [-1.8, 1.8], y: [-1.5, 4], L: [
       ["y=xy'+\\sin(y')", 'Clairaut denklemi, \\(f(p)=\\sin p\\).', 'denklem', 0],
       ['y=xp+\\sin p', "\\(y'=p\\) yazıldı.", 'düzenle', 0],
       ["p=p+x\\,p'+\\cos p\\;p'", '\\(\\sin p\\)\'nin türevi \\(\\cos p\\), arkasında \\(p\'\\).', 'türev al', 0],
@@ -7395,7 +6804,7 @@
       ['\\sin p=\\sqrt{1-x^2}', '\\(\\sin^2p+\\cos^2p=1\\). \\(0\\le p\\le\\pi\\) iken sinüs eksi olmaz.', 'sin p', 1],
       ['y=x\\arccos(-x)+\\sqrt{1-x^2}', '2. satıra yazıldı. Aykırı çözüm.', 'yerine yaz', 2],
     ] },
-    { ad: 'Soru 14.12: 08.01.2025 finali', F: { f: (p) => -((p + 1) ** 2), g: (p) => -2 * (p + 1), z: [[-4, 2.5]] }, cs: [-3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1], x: [-4, 6], y: [-4, 6], L: [
+    { ad: 'Soru 14.11: 08.01.2025 finali', F: { f: (p) => -((p + 1) ** 2), g: (p) => -2 * (p + 1), z: [[-4, 2.5]] }, cs: [-3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1], x: [-4, 6], y: [-4, 6], L: [
       ["y=xy'-(y'+1)^2", 'Clairaut denklemi, \\(f(p)=-(p+1)^2\\). Parantezi açma.', 'denklem', 0],
       ['y=xp-(p+1)^2', "\\(y'=p\\) yazıldı.", 'düzenle', 0],
       ["p=p+x\\,p'-2(p+1)\\,p'", 'Karenin türevi: 2, çarpı içi, çarpı içinin türevi \\(p\'\\).', 'türev al', 0],
@@ -7404,7 +6813,7 @@
       ['@b{p+1=\\tfrac x2}@\\ \\Rightarrow\\ p=\\tfrac x2-1', 'Türevsiz çarpan sıfır. İntegral <b>alınmaz</b>.', 'türevsiz', 1],
       ['\\begin{aligned}y&=x\\big(\\tfrac x2-1\\big)-\\tfrac{x^2}{4}\\\\&=\\tfrac{x^2}{4}-x\\end{aligned}', '2. satıra yazıldı. Aykırı çözüm.', 'yerine yaz', 2],
     ] },
-    { ad: 'Soru 14.14: 05.06.2024 finali, kök', F: FP[3], cs: [0, 0.1, 0.25, 0.5, 1, 1.7, 2.6, 4, 6], x: [-1.5, 7], y: [-7, 2], L: [
+    { ad: 'Soru 14.13: 05.06.2024 finali, kök', F: FP[3], cs: [0, 0.1, 0.25, 0.5, 1, 1.7, 2.6, 4, 6], x: [-1.5, 7], y: [-7, 2], L: [
       ["xy'-4\\sqrt{y'}-y=0", '\\(y\\) karşıya alınacak.', 'denklem', 0],
       ['y=xp-4\\sqrt p', 'Clairaut denklemi, \\(f(p)=-4\\sqrt p\\), \\(p\\ge0\\).', 'düzenle', 0],
       ["p=p+x\\,p'-\\tfrac{2}{\\sqrt p}\\,p'", "\\((\\sqrt p)'=\\frac{1}{2\\sqrt p}\\,p'\\), \\(4\\) ile çarpınca \\(\\frac{2}{\\sqrt p}\\,p'\\).", 'türev al', 0],
@@ -7413,7 +6822,7 @@
       ['@b{\\sqrt p=\\tfrac2x}@\\ \\Rightarrow\\ p=\\tfrac{4}{x^2}', 'Türevsiz çarpan sıfır. Kök artı olduğundan \\(x>0\\).', 'türevsiz', 1],
       ['y=\\tfrac4x-\\tfrac8x=-\\tfrac4x', '2. satıra yazıldı. Aykırı çözüm, \\(x>0\\).', 'yerine yaz', 2],
     ] },
-    { ad: 'Soru 14.16: 19.01.2023 finali, logaritma', F: { f: (p) => -log(p + 1), g: (p) => -1 / (p + 1), z: [[-0.85, 40]] }, cs: [-0.8, -0.65, -0.5, -0.25, 0, 0.5, 1, 2, 4], x: [-1, 6], y: [-4, 3], L: [
+    { ad: 'Soru 14.15: 19.01.2023 finali, logaritma', F: { f: (p) => -log(p + 1), g: (p) => -1 / (p + 1), z: [[-0.85, 40]] }, cs: [-0.8, -0.65, -0.5, -0.25, 0, 0.5, 1, 2, 4], x: [-1, 6], y: [-4, 3], L: [
       ["y=xy'-\\ln(y'+1)", 'Clairaut denklemi. Derecesi yok, ama kalıba uyuyor.', 'denklem', 0],
       ['y=xp-\\ln(p+1)', "\\(y'=p\\) yazıldı. \\(p>-1\\) olmalı.", 'düzenle', 0],
       ["p=p+x\\,p'-\\tfrac{1}{p+1}\\,p'", '\\(\\ln\\)\'in türevi: içinin türevi bölü içi.', 'türev al', 0],
@@ -7421,17 +6830,6 @@
       ['@a{p=C}@\\ \\Rightarrow\\ y=Cx-\\ln(C+1)', 'Türevli çarpan sıfır. Genel çözüm, \\(C>-1\\).', 'genel', 1],
       ['@b{p+1=\\tfrac1x}@\\ \\Rightarrow\\ p=\\tfrac1x-1', 'Türevsiz çarpan sıfır, ters çevrildi. \\(x>0\\).', 'türevsiz', 1],
       ['\\begin{aligned}y&=x\\big(\\tfrac1x-1\\big)-\\ln\\tfrac1x\\\\&=1-x+\\ln x\\end{aligned}', '\\(\\ln\\frac1x=-\\ln x\\). Aykırı çözüm.', 'yerine yaz', 2],
-    ] },
-    { ad: 'Soru 14.20: 25.05.2015 finali, Lagrange', lag: LG[1], cs: [-1, -0.5, 0, 0.5, 1, 2], x: [-2, 5], y: [-2.5, 5.5], L: [
-      ["2xy'-y=\\ln y'", '\\(x\\)\'in katsayısına dikkat.', 'denklem', 0],
-      ['y=2xp-\\ln p', '\\(x\\)\'in katsayısı \\(2p\\): Clairaut değil, Lagrange. \\(p>0\\).', 'düzenle', 0],
-      ["p=2p+2x\\,p'-\\tfrac1p\\,p'", '\\(x\\)\'e göre türev. Bu kez \\(p\\)\'ler yok olmaz.', 'türev al', 0],
-      ["-p=\\big(2x-\\tfrac1p\\big)\\tfrac{dp}{dx}", '\\(2p\\) sola alındı.', 'topla', 0],
-      ['\\tfrac{dx}{dp}+\\tfrac2p\\,x=\\tfrac{1}{p^2}', 'Ters çevrildi. Bilinmeyen artık \\(x(p)\\), denklem lineer.', 'ters çevir', 0],
-      ['\\mu=p^2:\\quad (p^2x)\'=1', '\\(\\mu=e^{\\int 2/p\\,dp}=p^2\\). Buradaki türev \\(p\\)\'ye göre.', 'çarpan', 0],
-      ['@a{x=\\tfrac1p+\\tfrac{C}{p^2}}@', '\\(p^2x=p+C\\), sonra \\(p^2\\)\'ye bölündü. Sabit de bölünür.', 'integral', 0],
-      ['@a{y=2+\\tfrac{2C}{p}-\\ln p}@', '2. satırda \\(x\\) yerine yazıldı. İkisi birlikte genel çözüm.', 'y yi bul', 1],
-      ['@b{p=0}@\\ \\text{alınamaz}', 'Bölünen \\(-p\\)\'nin kökü \\(p=0\\), ama \\(\\ln0\\) tanımsız. Aykırı çözüm yok.', 'bölen', 1],
     ] },
   ];
   OY.forEach((q) => q.L.forEach((r) => (r[2] = r[2].replace('y yi', "y'yi").replace('p yok', "p'yi yok"))));
@@ -7447,7 +6845,7 @@
       render(f, sure, O) {
         const q = OY[f.q];
         const n = q.L[f.i][3];
-        O.stage.innerHTML = `<div class="k13-iki"><div class="k13-satlar">${f.L.map(([t, , ad], j) => `<div class="k13-sat ${j === f.i ? 'on' : ''}"><span class="k13-no">${j + 1}. ${ad}</span><div class="k13-fo">${matd(ren(t))}</div></div>`).join('')}</div><div class="k13-mini">${mini(f.q, n)}<p>${n === 0 ? 'Çözüm bulundukça çizilir' : n === 1 ? (q.lag ? 'Genel çözüm eğrileri' : 'Genel çözüm: doğrular') : 'Aykırı çözüm, doğruların zarfı'}</p></div></div>`;
+        O.stage.innerHTML = `<div class="k13-iki"><div class="k13-satlar">${f.L.map(([t, , ad], j) => `<div class="k13-sat ${j === f.i ? 'on' : ''}"><span class="k13-no">${j + 1}. ${ad}</span><div class="k13-fo">${matd(ren(t))}</div></div>`).join('')}</div><div class="k13-mini">${mini(f.q, n)}<p>${n === 0 ? 'Çözüm bulundukça çizilir' : n === 1 ? 'Genel çözüm: doğrular' : 'Aykırı çözüm, doğruların zarfı'}</p></div></div>`;
         const son = O.stage.querySelector('.k13-satlar').lastElementChild;
         if (sure && son.animate) son.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: sure, easing: 'ease-out' });
       },
@@ -7458,8 +6856,7 @@
       if (SAK[a]) return SAK[a];
       const q = OY[k];
       const D = G.duzlem({ W: 260, H: 250, x: q.x, y: q.y });
-      if (n > 0 && q.lag) q.cs.forEach((C) => D.cizgi(ornek(log(0.05), log(900), 300, (t) => exp(t)).map((p) => [q.lag.X(p, C), q.lag.Y(p, C)]).filter(([x, y]) => abs(x) < 40 && abs(y) < 40), 'k13-a'));
-      else if (n > 0) q.cs.forEach((C) => D.cizgi(q.x.map((x) => [x, C * x + q.F.f(C)]), 'k13-a'));
+      if (n > 0) q.cs.forEach((C) => D.cizgi(q.x.map((x) => [x, C * x + q.F.f(C)]), 'k13-a'));
       if (n > 1) q.F.z.forEach(([u, v]) => D.cizgi(ornek(u, v, 260, (p) => [zx(q.F, p), zy(q.F, p)]), 'k13-b k13-kal'));
       return (SAK[a] = D.svg(n ? 'Bulunan çözüm eğrileri' : 'Boş koordinat düzlemi'));
     }
@@ -7471,7 +6868,7 @@
     yukle();
   };
 
-  V.veri14 = { TT, FP, KE, LG, OY, zx, zy }; // dogrula/konu14.py okur
+  V.veri14 = { TT, FP, KE, OY, zx, zy }; // dogrula/konu14.py okur
 })();
 
 /* Konu 15 arayüzleri: aralikBul, superpoz, bagimliMi, wronskianGor, kosulCoz */
@@ -7948,7 +7345,7 @@
   V.k15 = { AR, SP, BG, WS, KC, det, coz, kesis }; // tex/dogrula/konu15.py bu verileri sınar
 })();
 
-/* Konu 16 arayüzleri: kokDuzlem, hornerOynat, kokKur, sinirda */
+/* Konu 16 arayüzü: kokDuzlem */
 (function () {
   'use strict';
   const V = window.BZV;
@@ -7964,12 +7361,6 @@
   // katsayılar büyük kuvvetten küçüğe
   const polTex = (c) => bas(c.map((k, i) => terim(k, kuv(c.length - 1 - i))).join(''));
   const denTex = (c) => bas(c.map((k, i) => terim(k, tur(c.length - 1 - i))).join('')) + '=0';
-  const carp = (a, b) => {
-    const s = Array(a.length + b.length - 1).fill(0);
-    a.forEach((p, i) => b.forEach((q, j) => (s[i + j] += p * q)));
-    return s;
-  };
-  const deger = (c, x) => c.reduce((s, k) => s * x + k, 0);
   // e^{ax}: a = 0 ise boş, a = 1 ise e^{x}
   const us = (a) => (Math.abs(a) < S0 ? '' : `e^{${bas(terim(a, 'x'))}}`);
   const cs = (ad, b) => `\\${ad} ${Math.abs(b - 1) < S0 ? 'x' : tsay(b) + 'x'}`;
@@ -8119,430 +7510,8 @@
     ciz();
   };
 
-  // ================================================================ 2) Horner oynatıcısı
-  const bolen = (n) => {
-    n = Math.abs(n);
-    const L = [];
-    for (let i = 1; i <= n; i++) if (n % i === 0) L.push(i);
-    return L;
-  };
-  const obeb = (p, q) => (q ? obeb(q, p % q) : p);
-  function adaylar(c) {
-    const L = [];
-    bolen(c[c.length - 1]).forEach((p) => bolen(c[0]).forEach((q) => obeb(p, q) === 1 && L.push([p, q])));
-    L.sort((s, t) => s[0] / s[1] - t[0] / t[1]);
-    const arti = c.every((k) => k >= 0); // bütün katsayılar artı ise artı kök olamaz
-    return L.flatMap(([p, q]) => (arti ? [-p / q] : [p / q, -p / q]));
-  }
-  // √D için D = k²·m, m karesiz
-  function kokAyir(D) {
-    if (D === 0) return [0, 1]; // çift katlı kök: tam kare sayılır
-    let k = 1;
-    let m = D;
-    for (let i = 2; i * i <= m; i++) while (m % (i * i) === 0) (m /= i * i), (k *= i);
-    return [k, m];
-  }
-  // ikinci derece: {tex kök, terimler}
-  function ikinci([A, B, C]) {
-    const D = B * B - 4 * A * C;
-    const a = -B / (2 * A);
-    // kesirli katsayı olmaz: baş katsayı tam sayı kalır
-    const [k, m] = kokAyir(Math.abs(D));
-    const o = k / (2 * Math.abs(A));
-    const kk = m === 1 ? '' : `\\sqrt{${m}}`;
-    const btex = kk ? (Math.abs(o - 1) < S0 ? kk : Number.isInteger(o) ? o + kk : tsay(o).replace(/\\frac\{(\d+)\}\{(\d+)\}/, (_, p, q) => `\\frac{${p === '1' ? '' : p}${kk}}{${q}}`)) : tsay(o);
-    return { D, a, b: Math.sqrt(Math.abs(D)) / (2 * Math.abs(A)), btex, kare: m === 1 };
-  }
-  // kökler: [{r}] reel rasyonel, {a, btex, i: true} karmaşık çift, {a, btex} köklü reel çift
-  function genelCozum(reel, son) {
-    let n = 0;
-    const T = [];
-    const say2 = new Map();
-    reel.forEach((r) => say2.set(r, (say2.get(r) || 0) + 1));
-    const cc = () => `c_${++n}`;
-    [...say2].forEach(([r, k]) => {
-      const ic = Array.from({ length: k }, (_, i) => cc() + (i ? (i > 1 ? `x^${i}` : 'x') : '')).join('+');
-      T.push(k > 1 && us(r) ? `(${ic})${us(r)}` : ic + us(r));
-    });
-    if (son && son.i) {
-      const bx = son.btex === '1' ? 'x' : son.btex + 'x';
-      const ic = `${cc()}\\cos ${bx}+${cc()}\\sin ${bx}`;
-      T.push(us(son.a) ? `${us(son.a)}\\left(${ic}\\right)` : ic);
-    } else if (son) {
-      const e = (s) => (Math.abs(son.a) < S0 ? `e^{${s === '+' ? '' : '-'}${son.btex}x}` : `e^{\\left(${tsay(son.a)}${s}${son.btex}\\right)x}`);
-      T.push(`${cc()}${e('+')}+${cc()}${e('-')}`);
-    }
-    return 'y=' + T.join('+');
-  }
-  // çarpan yazımı: kök 1/2 ise (r - 1/2)
-  const carpan = (r) => (Math.abs(r) < S0 ? 'r' : `\\left(r${terim(-r)}\\right)`);
-  const carpanlar = (L) => {
-    const M = new Map();
-    L.forEach((r) => M.set(r, (M.get(r) || 0) + 1));
-    return [...M].map(([r, k]) => carpan(r) + (k > 1 ? `^{${k}}` : '')).join('');
-  };
-  function kareler(P0) {
-    const F = [];
-    const bul = [];
-    let c = P0.slice();
-    let elenen = [];
-    const ust = () => carpanlar(bul) + (bul.length ? `\\left(${polTex(c)}\\right)` : polTex(c)) + '=0';
-    const ekle = (msg, o = {}) => F.push(Object.assign({ msg, pol: ust() }, o));
-    ekle(`<p>Denklem ${mat(denTex(P0))}. Türevlerin yerine ${mat('r')} kuvvetleri yazılır. Derece ${P0.length - 1}, demek ki ${P0.length - 1} kök aranıyor.</p>`);
-    while (c.length > 3) {
-      if (Math.abs(c[c.length - 1]) < S0) {
-        c = c.slice(0, -1);
-        bul.push(0);
-        ekle(`<p>Sabit terim yok. ${mat('r')} parantezine alınır: <b>${mat('r=0')} köktür</b>. ${mat('r')} ile bölüp atma, bu kök genel çözüme sabit terim verir.</p>`);
-        continue;
-      }
-      const hep = adaylar(c).filter((q) => !elenen.includes(q));
-      const son = bul.length ? bul[bul.length - 1] : null;
-      const A = hep.includes(son) ? [son, ...hep.filter((q) => q !== son)] : hep;
-      const cip = (i, d) => A.slice(0, 14).map((q, j) => [say(q, 3), j < i ? 'yok' : j === i ? d : '']);
-      const artiMi = c.every((k) => k >= 0);
-      ekle(`<p>Adaylar: sabit terim ${mat(tsay(c[c.length - 1]))} sayısının bölenleri${Math.abs(c[0]) > 1 ? `, baş katsayı ${mat(tsay(c[0]))} sayısının bölenlerine bölünerek` : ''}.${artiMi ? ' Bütün katsayılar artı (ya da 0), artı kök olamaz. Yalnız eksi adaylar kaldı.' : ''}${A[0] === son && son !== null ? ` Az önce bulunan ${mat(`r=${tsay(son)}`)} <b>yeniden</b> denenir, çünkü kök katlı olabilir.` : ''}${elenen.length ? ' Daha önce tutmayanlar burada da tutmaz, listeden çıktı.' : ''}</p>`, { aday: cip(-1, '') });
-      const s = A.findIndex((q) => Math.abs(deger(c, q)) < 1e-7);
-      A.slice(0, s < 0 ? A.length : s).forEach((q, i) => {
-        elenen.push(q);
-        if (i < 6) ekle(`<p>${mat(`r=${tsay(q)}`)} dene: polinomun değeri ${mat(tsay(deger(c, q)))}. Sıfır değil, kök <b>değil</b>.</p>`, { aday: cip(i, 'simdi') });
-      });
-      if (s < 0) {
-        ekle(`<p class="gr-hukum kotu">Rasyonel kök yok</p><p>Hiçbir aday tutmadı. Horner burada ilerleyemez. ${mat('s=r^2')} yazmayı ya da iki kare farkına tamamlamayı dene (Soru 16.12 ve 16.16).</p>`, { aday: cip(A.length, '') });
-        return { F, bul, son: null, kalan: c };
-      }
-      const q = A[s];
-      const ad = cip(s, 'var');
-      const n = c.length;
-      const alt = [c[0]];
-      const orta = [null];
-      const tab = (o) => Object.assign({ q, c: c.slice(), orta: orta.slice(), alt: alt.slice() }, o);
-      ekle(`<p>${mat(`r=${tsay(q)}`)} dene. Katsayılar üst satıra yazılır${c.includes(0) ? ', eksik kuvvetin yerine <b>0</b> konur' : ''}. İlk katsayı ${mat(tsay(c[0]))} aynen aşağı iner.</p>`, { aday: ad, tab: tab({ y: ['a', 0], k: ['c', 0] }) });
-      for (let i = 1; i < n; i++) {
-        orta[i] = alt[i - 1] * q;
-        ekle(`<p><b>Çarp:</b> ${mat(`${G.par(alt[i - 1])}\\cdot${G.par(q)}=${tsay(orta[i])}`)}, sonraki sütuna yaz.</p>`, { aday: ad, tab: tab({ y: ['o', i], k: ['a', i - 1] }) });
-        alt[i] = c[i] + orta[i];
-        ekle(`<p><b>Topla:</b> ${mat(`${tsay(c[i])}+${G.par(orta[i])}=${tsay(alt[i])}`)}.${i === n - 1 ? ` Son sayı kalandır ve 0 çıktı: <b>${mat(`r=${tsay(q)}`)} köktür.</b>` : ''}</p>`, { aday: ad, tab: tab({ y: ['a', i], k: ['c', i] }) });
-      }
-      bul.push(q);
-      const T = tab({ son: 1 });
-      c = alt.slice(0, -1);
-      ekle(`<p>Kalanın önündeki sayılar bölümün katsayılarıdır: ${mat(polTex(c))}. Derece bir azaldı.</p>`, { aday: ad, tab: T });
-    }
-    if (c.length < 3) return { F, bul, son: null, kalan: c };
-    const I = ikinci(c);
-    const [A, B, C] = c;
-    let msg = `<p>Derece 2 kaldı, artık formül yeter: ${mat(`\\Delta=${G.par(B)}^2-4\\cdot${G.par(A)}\\cdot${G.par(C)}=${tsay(I.D)}`)}.</p>`;
-    let son = null;
-    if (I.D >= 0 && I.kare) {
-      const L = [I.a + I.b, I.a - I.b].map((v) => (Math.abs(v) < S0 ? 0 : v));
-      bul.push(...L);
-      msg += I.D === 0 ? `<p>${mat('\\Delta=0')}: çift katlı kök ${mat(`r=${tsay(L[0])}`)}.</p>` : `<p>Kökler ${mat(`r=${tsay(L[0])}`)} ve ${mat(`r=${tsay(L[1])}`)}.</p>`;
-    } else {
-      son = { a: I.a, btex: I.btex, b: I.b, i: I.D < 0 };
-      const kok = `${Math.abs(I.a) < S0 ? '' : tsay(I.a)}\\pm ${I.btex === '1' && son.i ? '' : I.btex}${son.i ? '\\,i' : ''}`;
-      msg += `<p>${son.i ? `${mat('\\Delta<0')}: karmaşık eşlenik çift` : 'Kökler reel ve köklü sayı'}: ${mat(`r=${kok}`)}.</p>`;
-    }
-    const usP = ust();
-    F.push({ msg, pol: usP.replace(/^(.*)$/, son ? '$1' : carpanlar(bul) + '=0') });
-    const Y = genelCozum(bul, son);
-    const kat = bul.some((v, i) => bul.indexOf(v) !== i);
-    F.push({
-      msg: `<p class="gr-hukum ok">Bütün kökler bulundu</p><p>${kat ? 'Tekrarlanan kökün terimine ' + mat('x') + ' kuvvetleri gelir. ' : ''}${son && son.i ? 'Karmaşık çiftin reel kısmı üstele, sanal kısmı açıya gider. ' : ''}Sabit sayısı ${P0.length - 1}, mertebeye eşit.</p>`,
-      pol: F[F.length - 1].pol,
-      son: Y,
-    });
-    return { F, bul, son, kalan: null, Y };
-  }
-  const HAZIR = [
-    [[1, 0, -7, 6], 'y‴ − 7y′ + 6y = 0 (eksik terim)'],
-    [[1, -4, 9, -10], 'y‴ − 4y″ + 9y′ − 10y = 0 (Soru 16.20)'],
-    [[1, -5, 4, 16, -32, 16], '5. mertebe (Soru 16.10)'],
-    [[1, -5, 8, -4], 'y‴ − 5y″ + 8y′ − 4y = 0 (Soru 16.14)'],
-    [[1, 2, -3, 0, 0], 'y⁗ + 2y‴ − 3y″ = 0 (Soru 16.15)'],
-    [[2, -3, -3, 2], '2y‴ − 3y″ − 3y′ + 2y = 0 (kesirli kök)'],
-    [[1, 0, 0, 0, 1], 'y⁗ + y = 0 (rasyonel kök yok)'],
-  ];
-  function oku(s) {
-    const L = s.trim().replace(/−/g, '-').split(/[\s;,]+/).map(Number);
-    if (L.length < 3 || L.length > 6 || L.some((v) => !Number.isInteger(v))) return 'En az 3, en çok 6 tam sayı yaz. Örnek: 1 -4 9 -10';
-    if (L[0] === 0) return 'İlk katsayı 0 olamaz, mertebe düşer.';
-    if (L.some((v) => Math.abs(v) > 999)) return 'Sayılar −999 ile 999 arasında olsun.';
-    return L;
-  }
-  V.reg.hornerOynat = function (host) {
-    const P = new V.Player(host, {
-      speed: 1,
-      stageClass: 'k16-stage',
-      render(f) {
-        let h = `<div class="k16-pol">${mat(f.pol)}</div>`;
-        if (f.aday) h += `<ul class="k16-aday" aria-label="Kök adayları">${f.aday.map(([t, d]) => `<li class="${d}">${t}</li>`).join('')}</ul>`;
-        if (f.tab) {
-          const { q, c, orta, alt, y, k, son } = f.tab;
-          const s = (ad, i) => (y && y[0] === ad && y[1] === i ? 'yeni' : k && k[0] === ad && k[1] === i ? 'kay' : '');
-          const n = c.length;
-          const sat = (ad, L, bas0) => `<tr>${bas0}${c.map((_, i) => `<td class="${L[i] == null ? '' : 'dolu'} ${ad === 'a' && i === n - 1 && L[i] != null ? 'sfr' : ''} ${s(ad, i)}">${L[i] == null ? '' : say(L[i], 3)}</td>`).join('')}</tr>`;
-          h += `<table class="k16-tab"><tbody>${sat('c', c, `<td class="kk">${say(q, 3)}</td>`)}${sat('o', orta, '<td class="kk"></td>')}${sat('a', alt, '<td class="kk"></td>')}</tbody></table>`;
-          if (son) h += `<div class="k16-pol">${mat(`\\text{bölüm: }${polTex(alt.slice(0, -1))}`)}</div>`;
-        }
-        if (f.son) h += `<div class="k16-son gr-hukum ok"><div class="k16-pol">${mat(f.son)}</div></div>`;
-        this.stageEl.innerHTML = `<div class="k16-hs">${h}</div>`;
-      },
-    });
-    P.cfg.stageEl = P.stage;
-    P.card.setAttribute('role', 'group');
-    P.card.setAttribute('aria-label', 'Horner yöntemi oynatıcısı');
-    const r = el('div', 'k1-ust');
-    const s = el('select');
-    s.setAttribute('aria-label', 'Polinom seç');
-    HAZIR.forEach(([, ad], i) => s.append(new Option(ad, i)));
-    s.onchange = () => {
-      uy.textContent = '';
-      P.load(kareler(HAZIR[+s.value][0]).F);
-    };
-    r.append(s);
-    P.ops.append(r);
-    const g = V.opsRow(P, 'Kendi katsayıların', '1 -4 9 -10', 'büyük kuvvetten küçüğe, eksik kuvvete 0', [['Çöz', (v) => {
-      const L = oku(v);
-      uy.textContent = typeof L === 'string' ? L : '';
-      if (typeof L !== 'string') P.load(kareler(L).F);
-    }, 'primary-soft']]);
-    g.setAttribute('aria-label', 'Katsayılar');
-    const uy = el('p', 'k16-uy');
-    uy.setAttribute('aria-live', 'polite');
-    P.ops.append(uy);
-    P.load(kareler(HAZIR[0][0]).F);
-  };
-
-  // ================================================================ 3) köklerden denklem ve çözüm
-  // kök: {r, k} ya da {a, b, k}
-  const der = (L) => L.reduce((s, q) => s + (q.b ? 2 : 1) * q.k, 0);
-  const pol = (L) => L.reduce((p, q) => {
-    for (let i = 0; i < q.k; i++) p = carp(p, q.b ? [1, -2 * q.a, q.a * q.a + q.b * q.b] : [1, -q.r]);
-    return p;
-  }, [1]);
-  const cTex = (q) => {
-    const s = q.k > 1 ? `^{${q.k}}` : '';
-    if (!q.b) return q.r === 0 ? 'r' + s : `(r${terim(-q.r)})${s}`;
-    const kare = q.a === 0 ? 'r^2' : `(r${terim(-q.a)})^2`;
-    return `${q.a === 0 ? '(' : '['}${kare}+${q.b * q.b}${q.a === 0 ? ')' : ']'}${s}`;
-  };
-  const kTex = (q) => (!q.b ? tsay(q.r) : `${q.a ? tsay(q.a) : ''}\\pm ${q.b === 1 ? '' : q.b}i`);
-  function terimler(L) {
-    let n = 0;
-    const p = (k) => {
-      const t = Array.from({ length: k }, (_, i) => `c_{${++n}}${i ? (i > 1 ? `x^{${i}}` : 'x') : ''}`).join('+');
-      return k > 1 ? `(${t})` : t;
-    };
-    return L.map((q) => {
-      if (!q.b) return us(q.r) ? `${p(q.k)}\\,${us(q.r)}` : p(q.k).replace(/^\((.*)\)$/, '$1');
-      const ic = `${p(q.k)}${cs('cos', q.b)}+${p(q.k)}${cs('sin', q.b)}`;
-      return us(q.a) ? `${us(q.a)}\\big[${ic}\\big]` : ic;
-    });
-  }
-  const neden = (q) => {
-    const x = ['', '1', '1,\\ x', '1,\\ x,\\ x^2', '1,\\ x,\\ x^2,\\ x^3', '1,\\dots,x^4', '1,\\dots,x^5'][q.k];
-    if (!q.b)
-      return `${mat(`r=${tsay(q.r)}`)}, ${q.k === 1 ? 'tek katlı' : q.k + ' katlı'}: ${q.r === 0 ? `${mat('e^{0x}=1')} olduğu için ${q.k === 1 ? 'yalnız bir sabit' : `üstel görünmez, geriye ${mat(x)} kalır`}.` : q.k === 1 ? `bir üstel, ${mat(us(q.r))}.` : `${mat(us(q.r))} sırayla ${mat(x)} ile çarpılır.`}`;
-    return `${mat(kTex(q))}, ${q.k === 1 ? 'tek katlı' : q.k + ' katlı'}: ${q.a ? `reel kısım üstele (${mat(us(q.a))}), ` : 'reel kısım 0, üstel yok; '}sanal kısım açıya. ${q.k > 1 ? `Kosinüsün ve sinüsün önüne <b>ayrı</b> polinomlar gelir, toplam ${2 * q.k} sabit.` : 'İki sabit.'}`;
-  };
-  const ORNEK = [
-    ['16.2', [{ r: -2, k: 1 }, { r: 1, k: 1 }, { r: -1, k: 1 }]],
-    ['16.9', [{ a: 0, b: 2, k: 2 }]],
-    ['16.15', [{ r: 0, k: 2 }, { r: 1, k: 1 }, { r: -3, k: 1 }]],
-    ['16.20', [{ r: 2, k: 1 }, { a: 1, b: 2, k: 1 }]],
-    ['16.25', [{ r: 1, k: 2 }, { a: 0, b: 2, k: 1 }]],
-  ];
-  const ENB = 6;
-  V.reg.kokKur = function (host) {
-    const c = G.kart(host, 'Kökleri seç, denklemi ve çözümü kur');
-    let L = [{ r: 2, k: 1 }, { a: 1, b: 2, k: 1 }];
-    let gizli = false;
-    let R = -1;
-    let A = 0;
-    let B = 1;
-    const or = el('div', 'viz-row');
-    or.append(el('span', 'viz-lbl', 'Hazır kökler'));
-    ORNEK.forEach(([ad, K]) => G.dugme(or, 'Soru ' + ad, () => ((L = K.map((q) => ({ ...q }))), ciz())));
-    c.append(or);
-    const e = el('div', 'k16-ek');
-    const d1 = el('div', '', '<p>Reel kök</p>');
-    const d2 = el('div', '', '<p>Karmaşık çift a ± bi</p>');
-    e.append(d1, d2);
-    c.append(e);
-    G.kaydir(d1, 'r =', { min: -4, max: 4, step: 1, val: R }, (v) => (R = v));
-    const b1 = G.dugme(d1, 'Bu kökü ekle', () => ekle({ r: R, k: 1 }), 'primary-soft');
-    G.kaydir(d2, 'a =', { min: -3, max: 3, step: 1, val: A }, (v) => (A = v));
-    G.kaydir(d2, 'b =', { min: 1, max: 5, step: 1, val: B }, (v) => (B = v));
-    const b2 = G.dugme(d2, 'Bu çifti ekle', () => ekle({ a: A, b: B, k: 1 }), 'primary-soft');
-    const kl = el('ul', 'k16-kler');
-    const rr = el('div', 'viz-row');
-    const bg = G.dugme(rr, '', () => ((gizli = !gizli), ciz()));
-    G.dugme(rr, 'Hepsini sil', () => ((L = []), ciz()));
-    const ac = G.canli();
-    c.append(kl, rr, ac);
-    ac.classList.add('k16-alt');
-    function ekle(q) {
-      const v = L.find((t) => (q.b ? t.b === q.b && t.a === q.a : !t.b && t.r === q.r));
-      if (v) v.k++;
-      else L.push(q);
-      ciz();
-    }
-    function ciz() {
-      const n = der(L);
-      b1.disabled = n + 1 > ENB;
-      b2.disabled = n + 2 > ENB;
-      bg.textContent = gizli ? 'Cevabı göster' : 'Cevabı gizle, önce ben yazayım';
-      kl.innerHTML = '';
-      L.forEach((q, i) => {
-        const li = el('li', `k16-r${i % 6}`, `${mat(kTex(q))}<small>${q.k} kat</small>`);
-        const eks = el('button', '', '−');
-        const art = el('button', '', '+');
-        eks.type = art.type = 'button';
-        eks.setAttribute('aria-label', 'Katlılığı azalt ya da kökü çıkar');
-        art.setAttribute('aria-label', 'Katlılığı artır');
-        art.disabled = n + (q.b ? 2 : 1) > ENB;
-        eks.onclick = () => {
-          if (--q.k < 1) L.splice(i, 1);
-          ciz();
-          odak(i, 0);
-        };
-        art.onclick = () => {
-          q.k++;
-          ciz();
-          odak(i, 1);
-        };
-        li.append(eks, art);
-        kl.append(li);
-      });
-      if (!n) {
-        ac.innerHTML = '<p class="gr-not">Kök yok. Yukarıdan bir kök ekle.</p>';
-        return;
-      }
-      const p = pol(L);
-      let h = n >= ENB - 1 && n + 1 > ENB ? `<p class="gr-not">Burada en çok ${ENB}. mertebeye kadar kuruluyor. Yer açmak için bir kökü azalt.</p>` : '';
-      if (gizli) h += `<p class="gr-hukum ara">Sıra sende</p><p>${n} kök var. Kâğıda üç şeyi yaz: çarpanların çarpımı, ${n}. mertebeden denklem ve ${n} sabitli genel çözüm. Sonra “Cevabı göster” düğmesine bas.</p>`;
-      else
-        h +=
-          `<p>1) Her kök bir çarpan verir:</p><div class="k16-toplam">${L.map((q, i) => `<span class="k16-t k16-r${i % 6}">${mat(cTex(q))}</span>`).join('')}${mat('=0')}</div>` +
-          `<p>2) Çarpılınca karakteristik denklem ve diferansiyel denklem (${n}. mertebe):</p>${matd(polTex(p) + '=0')}${matd(denTex(p))}` +
-          `<p>3) Genel çözüm, aynı renkler aynı kökten:</p><div class="k16-toplam">${mat('y=')}${terimler(L).map((t, i) => `<span class="k16-t k16-r${i % 6}">${mat(t)}</span>`).join(mat('+'))}</div>` +
-          `<ul class="k16-ned">${L.map((q) => `<li>${neden(q)}</li>`).join('')}</ul><p class="gr-not">Kök sayısı ${n}, sabit sayısı ${n}, mertebe ${n}. Üçü eşit değilse bir şey unutulmuştur.</p>`;
-      ac.innerHTML = h;
-    }
-    const odak = (i, k) => {
-      const b = kl.querySelectorAll('li')[Math.min(i, L.length - 1)];
-      const t = b && b.querySelectorAll('button')[k];
-      if (t) (t.disabled ? b.querySelector('button') : t).focus({ preventScroll: true });
-      else b1.focus({ preventScroll: true });
-    };
-    ciz();
-  };
-
-  // ================================================================ 4) sonsuzdaki davranış
-  // t: 'r' iki reel [r, s] (s büyük), 'k' katlı r, 'c' a ± bi
-  const SD = [
-    { ad: "y″ + 2y′ − 3y = 0", t: 'r', r: -3, s: 1 },
-    { ad: "y″ + 2y′ = 0", t: 'r', r: -2, s: 0 },
-    { ad: "y″ + 4y′ + 4y = 0", t: 'k', r: -2 },
-    { ad: "y″ + 9y = 0", t: 'c', a: 0, b: 3 },
-    { ad: "y″ + 2y′ + 5y = 0", t: 'c', a: -1, b: 2 },
-    { ad: "y″ − y′ + 4,25y = 0", t: 'c', a: 0.5, b: 2 },
-  ];
-  function sabit(q, A, B) {
-    if (q.t === 'r') {
-      const c2 = (B - q.r * A) / (q.s - q.r);
-      return [A - c2, c2];
-    }
-    if (q.t === 'k') return [A, B - q.r * A];
-    return [A, (B - q.a * A) / q.b];
-  }
-  function fonk(q, c) {
-    if (q.t === 'r') return (x) => c[0] * Math.exp(q.r * x) + c[1] * Math.exp(q.s * x);
-    if (q.t === 'k') return (x) => (c[0] + c[1] * x) * Math.exp(q.r * x);
-    return (x) => Math.exp(q.a * x) * (c[0] * Math.cos(q.b * x) + c[1] * Math.sin(q.b * x));
-  }
-  const kats = (q) => (q.t === 'c' ? [1, -2 * q.a, q.a * q.a + q.b * q.b] : q.t === 'k' ? [1, -2 * q.r, q.r * q.r] : [1, -(q.r + q.s), q.r * q.s]);
-  V.reg.sinirda = function (host) {
-    const c = G.kart(host, 'Başlangıç koşulu ve sonsuzdaki davranış');
-    let i = 0;
-    let A = 2;
-    let B = -4;
-    const u = el('div', 'k1-ust');
-    const s = el('select');
-    s.setAttribute('aria-label', 'Denklem seç');
-    SD.forEach((q, j) => s.append(new Option(q.ad, j)));
-    s.onchange = () => ((i = +s.value), ciz());
-    u.append(s);
-    c.append(u);
-    const g = el('div', 'gr-iki');
-    g.style.marginTop = '12px';
-    const sol = el('div');
-    g.append(sol);
-    c.append(g);
-    const sahne = G.sahne(sol, (W) => {
-      const q = SD[i];
-      const k = sabit(q, A, B);
-      const D = G.duzlem({ W, H: Math.round(Math.min(360, Math.max(270, W * 0.72))), x: [-0.3, 6], y: [-6, 6], xadim: 1, yadim: 2 });
-      if (q.t === 'r') D.egri((x) => k[0] * Math.exp(q.r * x), 'aile', [0, 6]).egri((x) => k[1] * Math.exp(q.s * x), 'ayk', [0, 6]);
-      if (q.t === 'c') {
-        const R = Math.hypot(...k);
-        D.egri((x) => R * Math.exp(q.a * x), 'ayk', [0, 6]).egri((x) => -R * Math.exp(q.a * x), 'ayk', [0, 6]);
-      }
-      D.egri(fonk(q, k), 'ana', [0, 6]).teget(0, A, B, '', 24).nokta(0, A, 'ok');
-      return D.svg(`${q.ad} denkleminin y(0) = ${say(A)}, y′(0) = ${say(B)} koşullarını sağlayan çözümü`);
-    });
-    const ac = G.canli();
-    g.append(ac);
-    const r = el('div', 'gr-kaylar');
-    sol.append(r);
-    G.kaydir(r, 'y(0) =', { min: -3, max: 3, step: 1, val: A }, (v) => ((A = v), ciz()));
-    G.kaydir(r, "y′(0) =", { min: -10, max: 10, step: 1, val: B }, (v) => ((B = v), ciz()));
-    const ley = el('p', 'gr-not k16-alt');
-    sol.append(ley);
-    function hukum(q, k) {
-      const sf = Math.abs(k[0]) < S0 && Math.abs(k[1]) < S0;
-      if (sf) return ['ok', 'y = 0: aşikâr çözüm', 'İki koşul da 0. Çözüm her yerde sıfırdır.'];
-      if (q.t === 'r' && q.s > 0)
-        return Math.abs(k[1]) < S0
-          ? ['ok', 'Çözüm 0 değerine gider', `Büyüyen ${mat(us(q.s))} teriminin katsayısı tam 0 oldu. Geriye yalnız sönen terim kaldı.`]
-          : ['kotu', `Çözüm ${k[1] > 0 ? '+∞' : '−∞'} yönüne gider`, `${mat('c_2\\neq0')}. Başta küçük olsa bile ${mat(us(q.s))} sonunda baskın çıkar, yönünü ${mat('c_2')} işareti belirler. Söndürmek için ${mat(`y'(0)=${tsay(q.r)}\\,y(0)=${tsay(q.r * A)}`)} seçilmeli.`];
-      if (q.t === 'r') return ['ara', `Çözüm ${say(k[1])} değerine yaklaşır`, `Kökler ${mat(tsay(q.r))} ve ${mat('0')}. ${mat(us(q.r))} söner, geriye sabit terim ${mat('c_2')} kalır.`];
-      if (q.t === 'k') return ['ok', 'Çözüm 0 değerine gider', `Kök eksi ve çift katlı. ${mat('x')} büyüse de ${mat(us(q.r))} daha hızlı küçülür. Hangi koşulu seçersen seç sonuç aynı.`];
-      if (q.a === 0) return ['ara', 'Limit yok: çözüm periyodik ve sınırlı', `Reel kısım 0. Eğri ${mat(`\\pm\\sqrt{c_1^2+c_2^2}\\approx\\pm${say(Math.hypot(...k)).replace(',', '{,}')}`)} arasında kalır, hiç sönmez.`];
-      if (q.a < 0) return ['ok', 'Çözüm salınarak 0 değerine gider', `Reel kısım ${mat(tsay(q.a))}, eksi. Zarf ${mat(us(q.a))} ile küçülür. Koşullar yalnız ilk genliği değiştirir.`];
-      return ['kotu', 'Genliği büyüyen salınım, limit yok', `Reel kısım ${mat(tsay(q.a))}, artı. Zarf ${mat(us(q.a))} ile büyür. ${mat('y=0')} dışında hiçbir koşul bunu durduramaz.`];
-    }
-    function ciz() {
-      const q = SD[i];
-      const k = sabit(q, A, B);
-      sahne();
-      ley.innerHTML = q.t === 'r' ? `Kalın eğri çözüm. İnce eğri ${mat(`c_1${us(q.r)}`)}, kesikli eğri ${mat(`c_2${us(q.s)}`)} terimi.` : q.t === 'c' ? 'Kalın eğri çözüm, kesikli eğriler zarf.' : 'Kalın eğri çözüm.';
-      let gen, k1, k2;
-      if (q.t === 'r') {
-        gen = `c_1${us(q.r)}+c_2${us(q.s)}`;
-        k1 = `c_1+c_2=${tsay(A)}`;
-        k2 = `${bas(terim(q.r, 'c_1') + terim(q.s, 'c_2'))}=${tsay(B)}`;
-      } else if (q.t === 'k') {
-        gen = `(c_1+c_2x)\\,${us(q.r)}`;
-        k1 = `c_1=${tsay(A)}`;
-        k2 = `${bas(terim(q.r, 'c_1'))}+c_2=${tsay(B)}`;
-      } else {
-        const ic = `c_1${cs('cos', q.b)}+c_2${cs('sin', q.b)}`;
-        gen = us(q.a) ? `${us(q.a)}\\left(${ic}\\right)` : ic;
-        k1 = `c_1=${tsay(A)}`;
-        k2 = `${bas(terim(q.a, 'c_1') + terim(q.b, 'c_2'))}=${tsay(B)}`;
-      }
-      const [cl, ba, ne] = hukum(q, k);
-      ac.innerHTML =
-        `<p>${mat(polTex(kats(q)) + '=0')} köklerinden:</p>${matd('y=' + gen)}<p>${mat('x=0')} yazınca iki koşul:</p>${matd(k1)}${matd(k2)}<p>Sonuç: ${mat(`c_1=${tsay(k[0])}`)}, ${mat(`c_2=${tsay(k[1])}`)}.</p>` +
-        `<p class="gr-hukum ${cl}">${ba}</p><p>${ne}</p>`;
-    }
-    ciz();
-  };
-
   // doğrulama betiği için
-  V.k16 = { cozum, kareler, HAZIR, oku, pol, terimler, der, ORNEK, SD, sabit, fonk, kats, genelCozum, denTex, polTex };
+  V.k16 = { cozum, denTex, polTex };
 })();
 
 /* Konu 17 arayüzleri: turevZinciri, tahminKur, katsayiOynat, rezonans.
@@ -9694,7 +8663,7 @@
   // t: [tex, etiket]; adımlar: [soru anahtarı, doğru cevap(lar), gerekçe, boyanacak terimler]
   const SR = {
     lin: { ad: 'Lineerlik', s: 'Denklem lineer mi?', o: [['e', 'Lineer'], ['h', 'Lineer değil']] },
-    yok: { ad: 'Görünmeyen', s: 'Hangisi hiç görünmüyor?', o: [['y', 'y (bağımlı değişken)'], ['x', 'x (bağımsız değişken)']] },
+    yok: { ad: 'Görünmeyen', s: 'Hangisi hiç görünmüyor?', o: [['y', 'Yalnız y'], ['t', 'Hem y hem y′']] },
     kat: { ad: 'Katsayılar', s: 'Katsayılar nasıl?', o: [['s', 'Hepsi sayı'], ['c', 'Kuvvet = türev sayısı'], ['d', 'İkisi de değil']] },
     ipu: { ad: 'İpucu', s: 'Hangi ipucu var?', o: [['1', 'Bir çözüm biliniyor'], ['y', 'y terimi yok']] },
     sag: { ad: 'Sağ taraf', s: 'Sağ taraf nasıl?', o: [['0', 'Sıfır'], ['t', 'Tahmin tablosuna uyuyor'], ['u', 'Tabloya uymuyor']] },
@@ -9712,9 +8681,6 @@
     { ad: 'y″ − 4y′ − 5y = 2x + e⁵ˣ + 1', t: ["y''", '-', '4', "y'", '-', '5', 'y', '=', '2x+e^{5x}+1'],
       a: [['lin', 'e', 'Sol taraf \\(y\\) ve türevlerine göre birinci dereceden.', [0, 3, 6]], ['kat', 's', 'Katsayılar \\(1,-4,-5\\).', [2, 5]], ['sag', 't', 'Polinom ve üstel terim: ikisi de tabloda var. \\(r=5\\) kök olduğu için \\(e^{5x}\\) çakışır, \\(x\\) ile çarpılır.', [8]]],
       y: 'Belirsiz katsayılar (Konu 17)', i: 'y_p=Ax+B+Cx\\,e^{5x}' },
-    { ad: 'yy″ + (y′)² = 0', t: ['y', "y''", '+', "(y')^2", '=', '0'],
-      a: [['lin', 'h', '\\(y\\,y\'\'\\) çarpımı ve \\((y\')^2\\) var.', [0, 1, 3]], ['yok', 'x', 'Denklemde yalnız \\(y\\), \\(y\'\\) ve \\(y\'\'\\) var. \\(x\\) yok, bu yüzden \\(p\\) fonksiyonu \\(y\\)\'ye bağlı sayılır.', [0, 1, 3]]],
-      y: "x yok: y′ = p, y″ = p·dp/dy (Bölüm 6)", i: 'y\\,p\\,\\frac{dp}{dy}+p^2=0' },
     { ad: 'y″ + 4y′ + 4y = e⁻²ˣ/x²', t: ["y''", '+', '4', "y'", '+', '4', 'y', '=', '\\frac{e^{-2x}}{x^2}'],
       a: [['lin', 'e', 'Sol taraf lineer.', [0, 3, 6]], ['kat', 's', 'Katsayılar \\(1,4,4\\).', [2, 5]], ['sag', 'u', '\\(\\frac1{x^2}\\) polinom değil. Türevleri hep yeni kuvvet üretir, tahmin yazılamaz.', [8]]],
       y: 'y₁ karakteristik denklemden, sonra y = y₁u (Ek 4)', i: "y=e^{-2x}u\\ \\Rightarrow\\ u''=\\frac{1}{x^2}" },
@@ -9722,7 +8688,7 @@
       a: [['lin', 'e', 'Lineer: katsayılar \\(x\\) ve \\(1\\).', [1, 3]], ['kat', 'cd', 'Bu hâliyle kuvvetler türev sayısından bir eksik. \\(x\\) ile çarpınca \\(x^2y\'\'+xy\'=0\\), yani gizli Cauchy-Euler. İki cevap da savunulur.', [0]], ['ipu', 'y', '\\(y\\) terimi hiç yok, en kısa yol bu.', [1, 3]]],
       y: "y yok: y′ = p (Soru 19.4)", i: "x\\,p'+p=0" },
     { ad: "2y″ − 2xy‴ − (y‴)² = 0", t: ['2', "y''", '-', '2x', "y'''", '-', "(y''')^2", '=', '0'],
-      a: [['lin', 'h', '\\((y\'\'\')^2\\) var: en yüksek türev ikinci kuvvette.', [6]], ['yok', 'y', '\\(y\\) de \\(y\'\\) de yok. Görünen en düşük türev \\(y\'\'\\), ona ad verilir.', [1, 4, 6]]],
+      a: [['lin', 'h', '\\((y\'\'\')^2\\) var: en yüksek türev ikinci kuvvette.', [6]], ['yok', 't', '\\(y\\) de \\(y\'\\) de yok. Görünen en düşük türev \\(y\'\'\\), ona ad verilir.', [1, 4, 6]]],
       y: 'p = y″ (Soru 19.3)', i: "p=x\\,p'+\\tfrac12(p')^2" },
     { ad: 'x³y‴ − x²y″ + xy′ = 0', t: ['x^3', "y'''", '-', 'x^2', "y''", '+', 'x', "y'", '=', '0'],
       a: [['lin', 'e', 'Türevler birinci kuvvette, katsayılar yalnız \\(x\\)\'li.', [1, 4, 7]], ['kat', 'c', '\\(x^3y\'\'\'\\), \\(x^2y\'\'\\), \\(xy\'\\): her terimde eşit.', [0, 3, 6]], ['sag', '0', 'Sağ taraf \\(0\\).', [9]]],
@@ -9731,7 +8697,7 @@
       a: [['lin', 'e', 'Sol taraf lineer.', [1, 4, 7]], ['kat', 'c', '\\(x^2y\'\'\\), \\(xy\'\\), \\(y\\): düzen tam.', [0, 3, 6]], ['sag', 'u', '\\(x=e^t\\) yazınca \\(e^{4t}e^{e^t}\\) çıkar, tahmin yazılamaz.', [9]]],
       y: 'y₁ = x bul, sonra y = xu (Soru 18.6)', i: "y=xu\\ \\Rightarrow\\ u''=x\\,e^x" },
     { ad: 'y″ = 1 + (y′)²', t: ["y''", '=', '1', '+', "(y')^2"],
-      a: [['lin', 'h', '\\((y\')^2\\) lineerliği bozar.', [4]], ['yok', 'xy', '\\(x\\) de \\(y\\) de yok, iki yol da çalışır. \\(y\'=p(x)\\) daha kısadır, zincir kuralı istemez.', [0, 4]]],
+      a: [['lin', 'h', '\\((y\')^2\\) lineerliği bozar.', [4]], ['yok', 'y', '\\(y\\) yok ama \\(y\'\\) var. En düşük türev \\(y\'\\), ona ad verilir.', [0, 4]]],
       y: 'y′ = p(x) (Bölüm 6)', i: '\\frac{dp}{dx}=1+p^2' },
   ];
   V.reg.mdYontem = function (host) {
